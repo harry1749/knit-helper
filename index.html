@@ -49,7 +49,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
 .tab{flex:1;max-width:180px;display:grid;justify-items:center;gap:2px;padding:6px 4px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:500}
 .tab[aria-current]{color:var(--ink);font-weight:700}.tab[aria-current] svg{stroke:var(--yarn)}
-main{max-width:1100px;margin:0 auto;padding:6px max(4vw,16px) 110px}
+main{max-width:1100px;margin:0 auto;padding:6px max(4vw,16px) calc(84px + env(safe-area-inset-bottom))}
 .view{display:none}.view.on{display:block}
 .sync{font-size:12px;color:var(--mute);margin:18px 0 0;text-align:center}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
@@ -146,6 +146,9 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
 .chip span{color:var(--mute);font-size:12px}
 /* counter-first layout */
 .cview{max-width:640px;margin:0 auto}
+.view.cview.on{display:flex;flex-direction:column;height:calc(100dvh - 62px - 6px - 84px - env(safe-area-inset-bottom));min-height:380px}
+#ctrs{flex:1;min-height:0;display:flex;flex-direction:column}
+.mainc .tapz{min-height:150px}
 .meta{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:0 2px;min-height:34px;color:var(--mute);font-size:14px;text-align:left;font-weight:400;border-radius:10px}
 .meta svg{width:18px;height:18px;flex:none;stroke:var(--yarn);fill:none;stroke-width:1.8}
 .meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -158,9 +161,9 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
 .cpill[aria-selected=true]{background:var(--yarn);color:var(--onyarn);border-color:var(--yarn)}
 .cpill .dn{width:8px;height:8px;border-radius:50%;background:var(--yarn)}
 .cpill.cadd{width:40px;padding:0;justify-content:center;font-size:20px;font-weight:500;color:var(--mute);border-style:dashed}
-.mainc{display:flex;flex-direction:column;gap:10px;min-height:max(470px,calc(100dvh - 252px));padding:12px}
+.mainc{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:12px}
 .mainc .tapz{flex:1;align-content:center;gap:10px}
-.mainc .tapz .num{font-size:clamp(130px,40vw,230px)}
+.mainc .tapz .num{font-size:clamp(90px,min(40vw,24dvh),230px)}
 .mainc .tapz .sub{font-size:16px}
 .mainc .rem.now{font-size:16px;padding:12px 14px}
 .prefs{max-width:640px;margin:0 auto;display:grid;gap:12px}
