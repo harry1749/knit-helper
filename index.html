@@ -116,16 +116,16 @@ button.chip{min-height:40px}
 .plist{display:grid;gap:8px;margin-bottom:12px}
 .pitem{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;min-height:56px}
 .pitem[aria-current=true]{border-color:var(--ink);border-width:1.5px}
-.pitem b{font-size:16px}.pitem span{font-size:13px;color:var(--mute)}
+.pitem b{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}.pen{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}.pitem span{font-size:13px;color:var(--mute)}
 .yarns{display:grid;gap:10px}
 .yb{position:relative;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
 .rl{position:relative}
-.ybg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ybg .full{grid-column:1/-1}
+.ybg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ybg .full,.f2 .full{grid-column:1/-1}
 .xb{width:44px;min-height:44px;padding:0;color:var(--mute);display:grid;place-items:center;justify-self:end;align-self:end}.xb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
-.h3r{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}.h3r h3{margin:0}
-.plus{flex:none;width:40px;min-height:40px;height:40px;padding:0;display:inline-grid;place-items:center;font-size:20px;font-weight:500;border-radius:999px;border:1px dashed var(--line);background:var(--card);color:var(--mute)}
+.h3r{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}.h3r h3{margin:0}.plus::after{content:'';position:absolute;inset:-7px}
+.plus{flex:none;width:30px;min-height:30px;height:30px;padding:0;display:inline-grid;place-items:center;font-size:16px;font-weight:400;line-height:1;position:relative;border-radius:999px;border:1px dashed var(--line);background:var(--card);color:var(--mute)}
 .ctrl .minus:only-child{width:100%}
-label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-size:28px}label.phb.plus{width:40px;height:40px;min-height:40px;font-size:20px;background:var(--card)}
+label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-size:28px}label.phb.plus{width:30px;height:30px;min-height:30px;font-size:16px;background:var(--card)}
 .numin{font-size:56px;font-weight:800;text-align:center;min-height:90px;font-variant-numeric:tabular-nums}
 .step{display:flex;gap:8px}.step button{flex:1;min-height:52px;font-size:18px}
 /* modal */
@@ -160,7 +160,7 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
 .cpill b{font-weight:800;font-variant-numeric:tabular-nums}
 .cpill[aria-selected=true]{background:var(--yarn);color:var(--onyarn);border-color:var(--yarn)}
 .cpill .dn{width:8px;height:8px;border-radius:50%;background:var(--yarn)}
-.cpill.cadd{width:40px;padding:0;justify-content:center;font-size:20px;font-weight:500;color:var(--mute);border-style:dashed}
+.cpill.cadd{width:40px;padding:0;justify-content:center;font-size:16px;font-weight:400;color:var(--mute);border-style:dashed}
 .mainc{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:12px}
 .mainc .tapz{flex:1;align-content:center;gap:10px}
 .mainc .tapz .num{font-size:clamp(90px,min(40vw,24dvh),230px)}
@@ -445,7 +445,8 @@ const fmtTime=t=>{const d=new Date(t),n=dayDiff(t),hm=`${d.getHours()}:${String(
  return (n===0?'오늘':n===1?'어제':`${d.getMonth()+1}월 ${d.getDate()}일`)+' '+hm};
 const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[1]}년 ${+m[2]}월 ${+m[3]}일`:esc(s)};
 const safeUrl=u=>{u=(u||'').trim();if(!u)return'';if(!/^[a-z]+:/i.test(u))u='https://'+u;return /^https?:\/\//i.test(u)?u:''};
-function infoOf(p){p.info=p.info||{};const i=p.info;if(!Array.isArray(i.yarns))i.yarns=[];return i}
+function infoOf(p){p.info=p.info||{};const i=p.info;if(!Array.isArray(i.yarns))i.yarns=[];if(!Array.isArray(i.needles))i.needles=i.needle?[{size:i.needle,use:''}]:[];return i}
+const mm=s=>s+(/^\d+(\.\d+)?$/.test(String(s).trim())?'mm':'');
 const ctrOf=(p,id)=>p.counters.find(x=>x.id===id);
 
 /* ---------- projects ---------- */
@@ -459,9 +460,9 @@ function projSheet(){
  const list=st.projects.slice().sort((a,b)=>(b.lastAt||b.updatedAt||0)-(a.lastAt||a.updatedAt||0));
  openSheet(`<h2>작품</h2><div class="plist">${list.map(p=>{const lc=ctrOf(p,p.lastC)||p.counters[0],i=infoOf(p);
   const bits=[p.lastAt?fmtDay(p.lastAt):'',lc&&p.lastAt?`${esc(lc.name)} ${lc.value}단`:'',i.needle?esc(i.needle)+(/^\d+(\.\d+)?$/.test(i.needle)?'mm':''):''].filter(Boolean);
-  return`<button class="pitem" data-p="${esc(p.id)}" aria-current="${p.id===st.cur}"><b>${esc(p.name)}</b><span>${bits.join(' · ')}</span></button>`}).join('')}</div>
+  return`<button class="pitem" data-p="${esc(p.id)}" aria-current="${p.id===st.cur}"><b>${esc(p.name)}${p.id===st.cur?'<svg class="pen" viewBox="0 0 24 24" aria-label="작품 정보"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':''}</b><span>${bits.join(' · ')}</span></button>`}).join('')}</div>
   <div class="row"><button class="plus" id="pNew" aria-label="새 작품" title="새 작품">+</button><button class="ic" id="pDel" style="margin-left:auto" aria-label="지금 작품 삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`);
- $('#sheet .plist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;st.cur=b.dataset.p;saveLocal();closeSheet();renderAll();scrollTo(0,0)};
+ $('#sheet .plist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;if(b.dataset.p===st.cur)return openInfo(false,'work');st.cur=b.dataset.p;saveLocal();closeSheet();renderAll();scrollTo(0,0)};
  $('#pNew').onclick=()=>{const n=newProject();st.projects.push(n);st.cur=n.id;touch(n);closeSheet();renderAll();openInfo(true)};
  const del=$('#pDel');del.onclick=()=>{const p=proj();
   if(del.dataset.sure){st.projects=st.projects.filter(x=>x.id!==p.id);deleted.add(p.id);dirty.delete(p.id);
@@ -498,7 +499,7 @@ function renderInfo(){
  if(i.needle)rows.push(['바늘',esc(i.needle)+(/^\d+(\.\d+)?$/.test(i.needle.trim())?'mm':'')]);
  const lk=safeUrl(i.link);
  if(i.pattern||lk)rows.push(['도안',lk?`<a href="${esc(lk)}" target="_blank" rel="noopener">${esc(i.pattern||'도안 열기')} ↗</a>`:esc(i.pattern)]);
- if(i.gs||i.gr)rows.push(['게이지',`${esc(i.gs||'?')}코 × ${esc(i.gr||'?')}단 <span style="color:var(--mute)">(10cm)</span>`]);
+ if(i.gs||i.gr)rows.push(['게이지',`${esc(i.gs||'?')}코 × ${esc(i.gr||'?')}단 <span style="color:var(--mute)">(${esc(i.gcm||10)}cm)</span>`]);
  if(i.start)rows.push(['시작',fmtDate(i.start)]);
  if(p.memo)rows.push(['메모',`<span class="clamp">${esc(p.memo)}</span>`]);
  const ph=i.photo?`<div class="ph" style="background-image:url('${esc(i.photo)}')" role="img" aria-label="작품 사진"></div>`:`<div class="ph">${IC.yarn}</div>`;
@@ -509,42 +510,51 @@ function renderInfo(){
 }
 let infoOpen=false;
 $('#info').onclick=e=>{if(e.target.closest('a'))return;if(e.target.closest('[data-more]')){infoOpen=!infoOpen;return renderInfo()}openInfo()};
-function openInfo(isNew){
- const p=proj(),i=JSON.parse(JSON.stringify(infoOf(p)));if(!i.yarns.length)i.yarns.push({name:'',brand:'',color:'',lot:''});let photo=i.photo||'';
+function openInfo(isNew,mode){mode=mode||(isNew?'work':'yarn');const Y=mode==='yarn';
+ const p=proj(),i=JSON.parse(JSON.stringify(infoOf(p)));if(!i.yarns.length)i.yarns.push({name:'',brand:'',color:'',lot:''});if(!i.needles.length)i.needles.push({size:'',use:''});let photo=i.photo||'';
  const yHtml=()=>i.yarns.map((y,k)=>`<div class="yb" data-y="${k}"><div class="ybg">
    <label class="full">실 이름<input data-k="name" value="${esc(y.name)}" ></label>
    <label>브랜드<input data-k="brand" value="${esc(y.brand)}" ></label>
    <label>색<input data-k="color" value="${esc(y.color)}" ></label>
    <label>로트<input data-k="lot" value="${esc(y.lot)}"></label>
    ${i.yarns.length>1?`<button class="ghost xb" data-yrm="${k}" aria-label="실 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div></div>`).join('');
+ const nHtml=()=>i.needles.map((n,k)=>`<div class="yb" data-n="${k}"><div class="ybg" style="grid-template-columns:1fr 1.4fr${i.needles.length>1?' 44px':''}">
+   <label>호수<input data-k="size" inputmode="decimal" value="${esc(n.size)}"></label>
+   <label>용도<input data-k="use" value="${esc(n.use)}"></label>
+   ${i.needles.length>1?`<button class="ghost xb" data-nrm="${k}" aria-label="바늘 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div></div>`).join('');
+ const syncN=()=>document.querySelectorAll('#iN .yb').forEach(el=>{const n=i.needles[el.dataset.n];el.querySelectorAll('[data-k]').forEach(x=>n[x.dataset.k]=x.value.trim())});
  const syncY=()=>document.querySelectorAll('#iY .yb').forEach(el=>{const y=i.yarns[el.dataset.y];el.querySelectorAll('[data-k]').forEach(n=>y[n.dataset.k]=n.value.trim())});
- openSheet(`<h2>${isNew?'새 작품':'작품 정보'}</h2>
+ openSheet(Y?`  <div class="h3r" style="margin-top:0"><h3>실</h3><button class="plus" id="iYAdd" aria-label="실 추가">+</button></div><div class="yarns" id="iY">${yHtml()}</div>
+  <div class="h3r"><h3>바늘</h3><button class="plus" id="iNAdd" aria-label="바늘 추가">+</button></div><div class="yarns" id="iN">${nHtml()}</div>
+  <h3>게이지</h3><div class="f2" style="grid-template-columns:1fr 1fr 1fr">
+   <label>cm<input id="iGc" type="number" inputmode="decimal" value="${esc(i.gcm||10)}"></label>
+   <label>코<input id="iGs" type="number" inputmode="decimal" value="${esc(i.gs)}"></label>
+   <label>단<input id="iGr" type="number" inputmode="decimal" value="${esc(i.gr)}"></label></div>
+  <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="iSave">저장</button></div>`
+  :`<h2>${isNew?'새 작품':'작품 정보'}</h2>
   <label>작품 이름<input id="iName" value="${esc(isNew?'':p.name)}"></label>
-  <div class="h3r"><h3>실</h3><button class="plus" id="iYAdd" aria-label="실 추가">+</button></div><div class="yarns" id="iY">${yHtml()}</div>
-  <h3>바늘·게이지</h3><div class="f2">
-   <label>바늘 호수<input id="iNeedle" value="${esc(i.needle)}"></label>
-   <label>시작한 날<input type="date" id="iStart" value="${esc(i.start)}"></label>
-   <label>게이지 코 (10cm)<input id="iGs" type="number" inputmode="decimal" value="${esc(i.gs)}"></label>
-   <label>게이지 단 (10cm)<input id="iGr" type="number" inputmode="decimal" value="${esc(i.gr)}"></label></div>
+  <label style="margin-top:10px">시작한 날<input type="date" id="iStart" value="${esc(i.start)}"></label>
   <h3>도안</h3><div class="f2">
    <label>도안 이름<input id="iPat" value="${esc(i.pattern)}"></label>
    <label>도안 링크<input id="iLink" type="url" inputmode="url" value="${esc(i.link)}" placeholder="https://"></label></div>
   <h3>사진</h3><div class="row"><label class="phb" id="iPh" for="iFile" aria-label="사진 고르기">+</label><input type="file" id="iFile" accept="image/*" hidden><button class="ic" id="iPhRm" aria-label="사진 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <h3>메모</h3><textarea id="iMemo" aria-label="메모">${esc(p.memo||'')}</textarea>
   <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="iSave">저장</button></div>`,isNew);
- const showPh=()=>{$('#iPh').style.backgroundImage=photo?`url('${photo}')`:'';$('#iPh').textContent=photo?'':'+';$('#iPh').classList.toggle('plus',!photo);$('#iPhRm').hidden=!photo};showPh();
- $('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ const showPh=()=>{if(!$('#iPh'))return;$('#iPh').style.backgroundImage=photo?`url('${photo}')`:'';$('#iPh').textContent=photo?'':'+';$('#iPh').classList.toggle('plus',!photo);$('#iPhRm').hidden=!photo};showPh();
+ if($('#iFile'))$('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const bm=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(async()=>{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();return im});
    const k=Math.min(1,360/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8);showPh()}catch{toast('사진을 열지 못했어요')}};
- $('#iPhRm').onclick=()=>{photo='';showPh()};
- $('#iYAdd').onclick=()=>{syncY();i.yarns.push({name:'',brand:'',color:'',lot:''});$('#iY').innerHTML=yHtml();$('#iY .yb:last-child input').focus()};
- $('#iY').onclick=e=>{const b=e.target.closest('[data-yrm]');if(!b)return;syncY();i.yarns.splice(+b.dataset.yrm,1);$('#iY').innerHTML=yHtml()};
- $('#iSave').onclick=()=>{syncY();
-  p.name=$('#iName').value.trim()||(isNew?'새 작품':p.name);
-  p.info={...i,yarns:i.yarns.filter(y=>y.name||y.brand||y.color||y.lot),needle:$('#iNeedle').value.trim(),start:$('#iStart').value,gs:$('#iGs').value.trim(),gr:$('#iGr').value.trim(),
-   pattern:$('#iPat').value.trim(),link:$('#iLink').value.trim(),photo};
-  p.memo=$('#iMemo').value;touch(p);closeSheet();renderAll()};
+ if($('#iPhRm'))$('#iPhRm').onclick=()=>{photo='';showPh()};
+ if(Y)$('#iYAdd').onclick=()=>{syncY();i.yarns.push({name:'',brand:'',color:'',lot:''});$('#iY').innerHTML=yHtml();$('#iY .yb:last-child input').focus()};
+ if(Y)$('#iNAdd').onclick=()=>{syncN();i.needles.push({size:'',use:''});$('#iN').innerHTML=nHtml();$('#iN .yb:last-child input').focus()};
+ if(Y)$('#iN').onclick=e=>{const b=e.target.closest('[data-nrm]');if(!b)return;syncN();i.needles.splice(+b.dataset.nrm,1);$('#iN').innerHTML=nHtml()};
+ if(Y)$('#iY').onclick=e=>{const b=e.target.closest('[data-yrm]');if(!b)return;syncY();i.yarns.splice(+b.dataset.yrm,1);$('#iY').innerHTML=yHtml()};
+ $('#iSave').onclick=()=>{const cur=infoOf(p);
+  if(Y){syncY();p.info={...cur,yarns:i.yarns.filter(y=>y.name||y.brand||y.color||y.lot),...(syncN(),{}),needles:i.needles.filter(n=>n.size||n.use),needle:(i.needles.find(n=>n.size)||{}).size||'',gcm:+$('#iGc').value||10,gs:$('#iGs').value.trim(),gr:$('#iGr').value.trim()}}
+  else{p.name=$('#iName').value.trim()||(isNew?'새 작품':p.name);
+   p.info={...cur,start:$('#iStart').value,pattern:$('#iPat').value.trim(),link:$('#iLink').value.trim(),photo};p.memo=$('#iMemo').value}
+  touch(p);closeSheet();renderAll()};
 }
 
 /* ---------- counters ---------- */
@@ -565,11 +575,11 @@ function repHtml(c){if(!c.rep)return'';
 function curCtr(p){let c=ctrOf(p,p.curC)||ctrOf(p,p.lastC)||p.counters[0];return c}
 function renderMeta(){
  const p=proj(),i=infoOf(p),y=i.yarns.find(y=>y.name||y.brand);
- const bits=[y?[y.brand,y.name].filter(Boolean).join(' ')+(i.yarns.length>1?` 외 ${i.yarns.length-1}`:''):'',i.needle?i.needle+(/^\d+(\.\d+)?$/.test(i.needle.trim())?'mm':''):''].filter(Boolean);
+ const bits=[y?[y.brand,y.name].filter(Boolean).join(' ')+(i.yarns.length>1?` 외 ${i.yarns.length-1}`:''):'',i.needles.some(n=>n.size)?i.needles.filter(n=>n.size).map(n=>mm(n.size)).join(' / '):''].filter(Boolean);
  $('#meta').innerHTML=(bits.length?`<span><b>${esc(bits.join(' · '))}</b></span>`:'<span>실 · 바늘</span>');
  $('#meta').setAttribute('aria-label','작품 정보: '+(bits.join(', ')||'비어 있음'));
 }
-$('#meta').onclick=()=>openInfo();
+$('#meta').onclick=()=>openInfo(false,'yarn');
 function renderCtrs(){
  const p=proj(),c=curCtr(p);
  $('#cbar').innerHTML=p.counters.map(x=>{const now=(x.rem||[]).some(r=>remInfo(r,x.value)?.now);
