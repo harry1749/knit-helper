@@ -4,34 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121011" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fff6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1719" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>뜨개 도우미</title>
-<meta name="claude:search" content="뜨개질 도우미 앱. 프로젝트 구간별로 단수와 코수 카운터를 두고 '8단마다 줄이기' 같은 반복 알림을 받으며, 게이지 변환·코잡기·균등 늘림 줄임 계산기를 쓸 수 있다. 편물 사진을 올리면 기기 안의 코 인식 모델이 코를 세고 5코 또는 10코씩 묶어 표시해 직접 확인하고 고칠 수 있다. 줄무늬 털실 색의 모바일 앱 모양 화면. Row counter, stitch counter, knitting calculator.">
+<title>코코</title>
+<meta name="claude:search" content="코코: 뜨개질 단수 카운터 앱. 프로젝트 구간별로 단수와 코수 카운터를 두고 '8단마다 줄이기' 같은 반복 알림을 받으며, 게이지 변환·코잡기·균등 늘림 줄임 계산기를 쓸 수 있다. 편물 사진을 올리면 기기 안의 코 인식 모델이 코를 세고 5코 또는 10코씩 묶어 표시해 직접 확인하고 고칠 수 있다. 줄무늬 털실 색의 모바일 앱 모양 화면. Row counter, stitch counter, knitting calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 조용하고 깔끔한 도구. 뜨는 도중 한 손으로, 실수 없이
    IDEA: 털실 라벨 한 장 + 손 카운터. 정보는 라벨처럼 정리, 숫자는 크게
    PICTURE: 카드 가득 찬 큰 단수 숫자, 누르는 면 전체가 버튼
    COLOUR and TYPE: 따뜻한 흰 바탕, 먹색 글자, 코랄 #e4573d 한 가지 포인트 / Noto Sans KR, 숫자는 800 굵기
    LAYOUT: 위 프로젝트 이름, 이어뜨기 요약, 정보 카드, 카운터 목록, 아래 고정 탭 */
-:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#121011);--ink:light-dark(#1d1a1b,#f3eeec);--mute:light-dark(#77706f,#a89f9d);
---yarn:light-dark(#e4573d,#ef6a50);--yarn2:light-dark(#fdeee9,#2b1c19);--line:light-dark(#e8e3df,#2c2627);--card:light-dark(#ffffff,#1b1819);
---soft:light-dark(#f1eeeb,#242021);--acc:light-dark(#1d1a1b,#f3eeec);--warn:light-dark(#fff3cf,#3d3110);--warnInk:light-dark(#6a4b00,#ffe08a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff5f1,#1d1719);--ink:light-dark(#3a2a2d,#f7e8e8);--mute:light-dark(#806b6e,#b9a5a8);--yarn:light-dark(#d9574a,#f39a8e);--acc:var(--yarn);--yarn2:light-dark(#ffe0d7,#3a2629);--line:light-dark(#f1d9d2,#3a2e31);--card:light-dark(#ffffff,#271f22);--soft:light-dark(#fdebe5,#30262a);--onyarn:light-dark(#fff,#1d1719);--warn:light-dark(#fff3cf,#3d3110);--warnInk:light-dark(#6a4b00,#ffe08a)}
+:root[data-color=mint]{--bg:light-dark(#f3faf7,#141c19);--ink:light-dark(#22342e,#e6f4ee);--mute:light-dark(#62776f,#9db3aa);--yarn:light-dark(#25876a,#6fcfaa);--acc:var(--yarn);--yarn2:light-dark(#d4f1e4,#1f3a30);--line:light-dark(#d6ebe2,#2a3a34);--card:light-dark(#ffffff,#1a2420);--soft:light-dark(#e7f5ef,#1f2b27);--onyarn:light-dark(#fff,#141c19)}
+:root[data-color=lav]{--bg:light-dark(#f7f5ff,#17152a);--ink:light-dark(#2c2840,#ece9ff);--mute:light-dark(#6c6787,#a9a4c8);--yarn:light-dark(#6553c9,#a99bff);--acc:var(--yarn);--yarn2:light-dark(#e5e0ff,#2c2650);--line:light-dark(#e1dcf5,#332e52);--card:light-dark(#ffffff,#1e1b33);--soft:light-dark(#eeebfd,#24203d);--onyarn:light-dark(#fff,#17152a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-weight:700;margin:0;line-height:1.2;letter-spacing:-.01em}
-.num{font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
+h1,h2,h3{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.2;letter-spacing:-.01em}
+.num{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:500}
+button{min-height:44px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:500}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--yarn);outline-offset:2px}
-button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+button.pri{background:var(--yarn);border-color:var(--yarn);color:var(--onyarn);font-weight:700}
 button.ghost{border-color:transparent;background:transparent}
 input,select,textarea{font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;width:100%}
 textarea{min-height:90px;resize:vertical}
@@ -42,7 +42,7 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
 .ic[aria-pressed=true]{color:var(--yarn)}
 header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:10px max(4vw,16px) 8px}
 .top{display:flex;gap:4px;align-items:center;max-width:1100px;margin:0 auto}
-.ptitle{border:0;background:transparent;padding:0 6px 0 0;margin-right:auto;display:flex;align-items:center;gap:6px;font-size:22px;font-weight:800;letter-spacing:-.02em;text-align:left}
+.ptitle{border:0;background:transparent;padding:0 6px 0 0;margin-right:auto;display:flex;align-items:center;gap:6px;font-size:24px;font-weight:400;font-family:Jua,"Noto Sans KR",sans-serif;letter-spacing:-.02em;text-align:left}
 .ptitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptitle svg{width:18px;height:18px;flex:none;stroke:var(--mute);fill:none;stroke-width:2}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
@@ -52,7 +52,7 @@ main{max-width:1100px;margin:0 auto;padding:6px max(4vw,16px) 110px}
 .view{display:none}.view.on{display:block}
 .sync{font-size:12px;color:var(--mute);margin:18px 0 0;text-align:center}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:16px;box-shadow:0 6px 20px light-dark(rgba(242,137,123,.10),rgba(0,0,0,.25))}
 .sechd{display:flex;align-items:center;gap:4px;margin:22px 0 10px}.sechd h2{font-size:18px;margin-right:auto}
 /* resume */
 .resume{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:6px}
@@ -78,7 +78,7 @@ button.chip{min-height:40px}
 .ctr{display:grid;gap:10px;padding:12px 12px 14px}
 .ctr .hd{display:flex;align-items:center;gap:0;padding-left:6px}
 .ctr .hd h3{font-size:17px;margin-right:auto}
-.tapz{position:relative;width:100%;border:0;border-radius:18px;background:var(--yarn2);padding:22px 10px 16px;display:grid;justify-items:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.tapz{position:relative;width:100%;border:0;border-radius:24px;background:var(--yarn2);padding:22px 10px 16px;display:grid;justify-items:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .tapz:active{transform:scale(.985)}
 .tapz .num{font-size:clamp(84px,24vw,128px);color:var(--yarn)}
 .tapz .sub{font-size:14px;color:var(--mute)}
@@ -153,14 +153,18 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
 .cbar::-webkit-scrollbar{display:none}
 .cpill{flex:none;border-radius:999px;min-height:40px;padding:0 14px;display:inline-flex;gap:6px;align-items:center;font-size:15px;position:relative}
 .cpill b{font-weight:800;font-variant-numeric:tabular-nums}
-.cpill[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cpill[aria-selected=true]{background:var(--yarn);color:var(--onyarn);border-color:var(--yarn)}
 .cpill .dn{width:8px;height:8px;border-radius:50%;background:var(--yarn)}
-.cpill.cadd{color:var(--mute);border-style:dashed}
+.cpill.cadd{width:40px;padding:0;justify-content:center;font-size:20px;color:var(--mute);border-style:dashed}
 .mainc{display:flex;flex-direction:column;gap:10px;min-height:max(470px,calc(100dvh - 252px));padding:12px}
 .mainc .tapz{flex:1;align-content:center;gap:10px}
 .mainc .tapz .num{font-size:clamp(130px,40vw,230px)}
 .mainc .tapz .sub{font-size:16px}
 .mainc .rem.now{font-size:16px;padding:12px 14px}
+.prefs{max-width:640px;margin:0 auto;display:grid;gap:12px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.prow h3{font-size:16px;font-weight:500}
+.prow{flex-wrap:wrap}.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:1px;box-shadow:0 0 0 1.5px var(--card)}
 /* calc */
 .big{font-size:clamp(40px,9vw,56px);color:var(--yarn)}
 .calc .card{display:grid;align-content:start}
@@ -202,7 +206,7 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
 .ico{width:48px;padding:0;display:grid;place-items:center;border-color:transparent;background:light-dark(#f3eff0,#2a2326)}
 .seg{display:flex;border-radius:999px;background:light-dark(#f0ecec,#2a2326);padding:3px}
 .seg button{border:0;border-radius:999px;background:transparent;min-height:40px;font-weight:600;padding:0 12px}
-.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 1.5px var(--ink)}
+.seg button[aria-pressed=true]{background:var(--yarn);color:var(--onyarn)}
 .hint{font-size:14px;color:var(--mute);margin:0}.hint.c{text-align:center}
 .tot{display:flex;align-items:baseline;gap:2px}.tot .num{font-size:60px;color:var(--ink)}
 .err{color:light-dark(#b3261e,#ff8a80);font-size:14px}
@@ -212,6 +216,7 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
 .toast.on{opacity:1}
 
 </style>
+<script>try{const t=localStorage.getItem('knit-theme'),c=localStorage.getItem('knit-color');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(c==='mint'||c==='lav')document.documentElement.dataset.color=c}catch{}</script>
 </head>
 <body>
 <header>
@@ -225,6 +230,7 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
   <a class="tab" href="#counter" data-v="counter"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9 12h6M12 9v6"/></svg>카운터</a>
   <a class="tab" href="#photo" data-v="photo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 코 세기</a>
   <a class="tab" href="#calc" data-v="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>계산기</a>
+  <a class="tab" href="#prefs" data-v="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>설정</a>
 </nav>
 <main>
   <section class="view cview" id="v-counter">
@@ -307,6 +313,17 @@ label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-
     </div>
   </section>
 
+  <section class="view" id="v-prefs">
+    <div class="prefs">
+      <div class="card prow"><h3>테마</h3>
+        <div class="seg" id="themeSeg" role="group" aria-label="테마"><button data-t="auto">자동</button><button data-t="light">라이트</button><button data-t="dark">다크</button></div>
+      </div>
+      <div class="card prow"><h3>색</h3>
+        <div class="seg" id="colorSeg" role="group" aria-label="색"><button data-c="peach"><i class="sw" style="background:#d9574a"></i>복숭아</button><button data-c="mint"><i class="sw" style="background:#25876a"></i>민트</button><button data-c="lav"><i class="sw" style="background:#6553c9"></i>라벤더</button></div>
+      </div>
+    </div>
+  </section>
+
   <section class="view calc" id="v-calc">
     <div class="grid">
       <div class="card">
@@ -364,7 +381,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const LS='knit-helper-v1';
 
 /* ---------- data ---------- */
-function starter(){return{id:uid(),name:'내 뜨개',updatedAt:0,memo:'',info:{yarns:[],needle:'',pattern:'',link:'',gs:'',gr:'',start:''},counters:[{id:uid(),name:'단수',value:0,goal:0,rem:[]}]}}
+function starter(){return{id:uid(),name:'새 프로젝트',updatedAt:0,memo:'',info:{yarns:[],needle:'',pattern:'',link:'',gs:'',gr:'',start:''},counters:[{id:uid(),name:'단수',value:0,goal:0,rem:[]}]}}
 let st={cur:null,projects:[]};
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&Array.isArray(s.projects))st=s}catch{}
 if(!st.projects.length){const p=starter();st.projects=[p];st.cur=p.id}
@@ -543,7 +560,7 @@ function curCtr(p){let c=ctrOf(p,p.curC)||ctrOf(p,p.lastC)||p.counters[0];return
 function renderMeta(){
  const p=proj(),i=infoOf(p),y=i.yarns.find(y=>y.name||y.brand);
  const bits=[y?[y.brand,y.name].filter(Boolean).join(' ')+(i.yarns.length>1?` 외 ${i.yarns.length-1}`:''):'',i.needle?i.needle+(/^\d+(\.\d+)?$/.test(i.needle.trim())?'mm':''):''].filter(Boolean);
- $('#meta').innerHTML=IC.yarn+(bits.length?`<span><b>${esc(bits.join(' · '))}</b></span><i>›</i>`:'<span>실 · 바늘</span><i>+</i>');
+ $('#meta').innerHTML=(bits.length?`<span><b>${esc(bits.join(' · '))}</b></span>`:'<span>실 · 바늘</span>');
  $('#meta').setAttribute('aria-label','프로젝트 정보: '+(bits.join(', ')||'비어 있음'));
 }
 $('#meta').onclick=()=>openInfo();
@@ -551,7 +568,7 @@ function renderCtrs(){
  const p=proj(),c=curCtr(p);
  $('#cbar').innerHTML=p.counters.map(x=>{const now=(x.rem||[]).some(r=>remInfo(r,x.value)?.now);
   return`<button class="cpill" role="tab" data-pick="${esc(x.id)}" aria-selected="${x===c}">${now?'<span class="dn" aria-label="알림"></span>':''}${esc(x.name)} <b>${x.value}</b></button>`}).join('')
-  +`<button class="cpill cadd" id="addCtr" aria-label="카운터 추가">+ 추가</button>`;
+  +`<button class="cpill cadd" id="addCtr" aria-label="카운터 추가">+</button>`;
  if(!c){$('#ctrs').innerHTML='';renderResume();renderMeta();return}
  const rs=(c.rem||[]).map(r=>remInfo(r,c.value)).filter(Boolean).sort((a,b)=>b.now-a.now);
  const pct=c.goal?Math.min(100,c.value/c.goal*100):0;
@@ -1100,11 +1117,21 @@ $('#send').onclick=()=>{const p=proj(),c=p.counters.find(x=>x.id===$('#toCtr').v
  setVal(p,c,pts.length,true);toast(`${c.name}에 ${pts.length} 넣었어요`)};
 
 /* ---------- routing ---------- */
-function route(){const v=['counter','calc'].includes(location.hash.slice(1))?location.hash.slice(1):'counter';
+function route(){const v=['counter','calc','prefs'].includes(location.hash.slice(1))?location.hash.slice(1):'counter';
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('.tab').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(v==='photo'&&img){sizeCv();resetView();draw()}}
 addEventListener('hashchange',route);
+function applyTheme(t){const r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
+ document.querySelectorAll('#themeSeg [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===(t||'auto')?'true':'false'));
+ setTimeout(()=>{const bg=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.setAttribute('content',bg))},0)}
+function applyColor(c){const r=document.documentElement;if(c==='mint'||c==='lav')r.dataset.color=c;else delete r.dataset.color;
+ document.querySelectorAll('#colorSeg [data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===(c||'peach')?'true':'false'));applyTheme(theme)}
+let theme='auto';try{theme=localStorage.getItem('knit-theme')||'auto'}catch{}
+$('#themeSeg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;theme=b.dataset.t;try{localStorage.setItem('knit-theme',theme)}catch{}applyTheme(theme)};
+let color='peach';try{color=localStorage.getItem('knit-color')||'peach'}catch{}
+$('#colorSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;color=b.dataset.c;try{localStorage.setItem('knit-color',color)}catch{}applyColor(color)};
+applyColor(color);
 function renderAll(){renderProj();renderInfo();renderCtrs();renderToCtr();renderFocus()}
 renderAll();route();calcGauge();calcCast();calcEven();
 }
