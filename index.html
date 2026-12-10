@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121011" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>뜨개 도우미</title>
+<meta name="claude:search" content="뜨개질 도우미 앱. 프로젝트 구간별로 단수와 코수 카운터를 두고 '8단마다 줄이기' 같은 반복 알림을 받으며, 게이지 변환·코잡기·균등 늘림 줄임 계산기를 쓸 수 있다. 편물 사진을 올리면 기기 안의 코 인식 모델이 코를 세고 5코 또는 10코씩 묶어 표시해 직접 확인하고 고칠 수 있다. 줄무늬 털실 색의 모바일 앱 모양 화면. Row counter, stitch counter, knitting calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용하고 깔끔한 도구. 뜨는 도중 한 손으로, 실수 없이
+   IDEA: 털실 라벨 한 장 + 손 카운터. 정보는 라벨처럼 정리, 숫자는 크게
+   PICTURE: 카드 가득 찬 큰 단수 숫자, 누르는 면 전체가 버튼
+   COLOUR and TYPE: 따뜻한 흰 바탕, 먹색 글자, 코랄 #e4573d 한 가지 포인트 / Noto Sans KR, 숫자는 800 굵기
+   LAYOUT: 위 프로젝트 이름, 이어뜨기 요약, 정보 카드, 카운터 목록, 아래 고정 탭 */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#121011);--ink:light-dark(#1d1a1b,#f3eeec);--mute:light-dark(#77706f,#a89f9d);
+--yarn:light-dark(#e4573d,#ef6a50);--yarn2:light-dark(#fdeee9,#2b1c19);--line:light-dark(#e8e3df,#2c2627);--card:light-dark(#ffffff,#1b1819);
+--soft:light-dark(#f1eeeb,#242021);--acc:light-dark(#1d1a1b,#f3eeec);--warn:light-dark(#fff3cf,#3d3110);--warnInk:light-dark(#6a4b00,#ffe08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:700;margin:0;line-height:1.2;letter-spacing:-.01em}
+.num{font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--yarn);outline-offset:2px}
+button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+button.ghost{border-color:transparent;background:transparent}
+input,select,textarea{font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-size:13px;color:var(--mute);display:block;font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.ic{width:44px;padding:0;display:inline-grid;place-items:center;border:0;background:transparent;color:var(--mute)}
+.ic svg,.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed=true]{color:var(--yarn)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:10px max(4vw,16px) 8px}
+.top{display:flex;gap:4px;align-items:center;max-width:1100px;margin:0 auto}
+.ptitle{border:0;background:transparent;padding:0 6px 0 0;margin-right:auto;display:flex;align-items:center;gap:6px;font-size:22px;font-weight:800;letter-spacing:-.02em;text-align:left}
+.ptitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptitle svg{width:18px;height:18px;flex:none;stroke:var(--mute);fill:none;stroke-width:2}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+.tab{flex:1;max-width:180px;display:grid;justify-items:center;gap:2px;padding:6px 4px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:500}
+.tab[aria-current]{color:var(--ink);font-weight:700}.tab[aria-current] svg{stroke:var(--yarn)}
+main{max-width:1100px;margin:0 auto;padding:6px max(4vw,16px) 110px}
+.view{display:none}.view.on{display:block}
+.sync{font-size:12px;color:var(--mute);margin:18px 0 0;text-align:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.sechd{display:flex;align-items:center;gap:4px;margin:22px 0 10px}.sechd h2{font-size:18px;margin-right:auto}
+/* resume */
+.resume{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:6px}
+.resume .when{font-size:14px;color:var(--mute)}
+.resume .when b{color:var(--ink);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;border:0;background:var(--soft);font-weight:500;font-size:14px;padding:0 12px;min-height:34px}
+.chip b{font-weight:800;font-variant-numeric:tabular-nums}
+button.chip{min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.timerow{display:flex;align-items:center;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
+.timerow .t{font-size:14px;color:var(--mute)}.timerow .t b{color:var(--ink);font-variant-numeric:tabular-nums}
+.timerow button{border-radius:999px;min-height:38px;font-size:14px}
+/* info card */
+.info{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;margin-top:12px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+.info .ph{width:72px;height:72px;border-radius:14px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;color:var(--mute)}
+.info .ph svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6}
+.info dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
+.info dt{color:var(--mute)}.info dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.info .empty2{color:var(--mute);font-size:14px;align-self:center}
+.info .ed{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+/* counter card */
+.ctr{display:grid;gap:10px;padding:12px 12px 14px}
+.ctr .hd{display:flex;align-items:center;gap:0;padding-left:6px}
+.ctr .hd h3{font-size:17px;margin-right:auto}
+.tapz{position:relative;width:100%;border:0;border-radius:18px;background:var(--yarn2);padding:22px 10px 16px;display:grid;justify-items:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.tapz:active{transform:scale(.985)}
+.tapz .num{font-size:clamp(84px,24vw,128px);color:var(--yarn)}
+.tapz .sub{font-size:14px;color:var(--mute)}
+.tapz .tip{font-size:12px;color:var(--mute);opacity:.75}
+.locked .tapz{background:var(--soft)}.locked .tapz .num{color:var(--mute)}
+.lockb{position:absolute;top:10px;right:12px;color:var(--mute)}.lockb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.ctrl{display:flex;gap:8px;align-items:stretch}
+.ctrl .minus{width:60px;font-size:26px;border-radius:14px;font-weight:400}
+.repc{flex:1;border-radius:14px;background:var(--soft);padding:8px 14px;font-size:14px;display:flex;justify-content:space-between;gap:8px;min-height:48px;align-items:center;color:var(--mute)}
+.repc b{font-size:18px;font-weight:800;color:var(--ink)}
+.sub{font-size:14px;color:var(--mute);text-align:center}
+.focus{position:fixed;inset:0;z-index:8;background:var(--yarn);color:#fff;display:none;grid-template-rows:auto 1fr auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.focus.on{display:grid}
+.focus .fh{display:flex;align-items:center;gap:8px}.focus .fh h2{font-size:22px;margin-right:auto}
+.focus button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
+.focus .fz{border:0;background:transparent;color:#fff;display:grid;place-content:center;justify-items:center;gap:10px;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+.focus .fz .num{font-size:clamp(150px,44vw,280px)}
+.focus .fz .sub,.focus .fz .tip{color:rgba(255,255,255,.85);font-size:16px}
+.focus .rem{background:rgba(255,255,255,.16);color:#fff}.focus .rem.now{background:#fff3cf;color:#5a3d00}
+.focus .fb{display:flex;gap:10px}.focus .fb button{flex:1;min-height:56px;font-size:17px;border-radius:16px}
+.bar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--yarn)}
+.rem{border-radius:12px;padding:9px 12px;font-size:14px;background:var(--soft)}
+.rem.now{background:var(--warn);color:var(--warnInk);font-weight:700;animation:pulse 1.2s ease 2}
+@keyframes pulse{50%{transform:scale(1.015)}}
+@media(prefers-reduced-motion:reduce){.rem.now{animation:none}.tapz{transition:none}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{color:var(--mute);text-align:center;padding:30px}
+.add{width:100%;border-style:dashed;color:var(--mute);min-height:52px;border-radius:16px;margin-top:14px}
+/* history + project list */
+.hist{list-style:none;margin:0;padding:0;display:grid}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.hist li span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.hist li b{font-variant-numeric:tabular-nums}
+.plist{display:grid;gap:8px;margin-bottom:12px}
+.pitem{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;min-height:56px}
+.pitem[aria-current=true]{border-color:var(--ink);border-width:1.5px}
+.pitem b{font-size:16px}.pitem span{font-size:13px;color:var(--mute)}
+.yarns{display:grid;gap:10px}
+.yb{border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.numin{font-size:56px;font-weight:800;text-align:center;min-height:90px;font-variant-numeric:tabular-nums}
+.step{display:flex;gap:8px}.step button{flex:1;min-height:52px;font-size:18px}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(15,10,12,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:24px}}
+.sheet h2{font-size:20px;margin-bottom:14px}
+.sheet h3{font-size:15px;margin:18px 0 8px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.rl{border:1px dashed var(--line);border-radius:12px;padding:10px;margin:8px 0;display:grid;gap:8px}
+.sbar{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:-20px;background:var(--bg);padding:10px 0}
+.sbar .pri{flex:1}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.info a{color:var(--yarn);font-weight:700;text-decoration:none}
+.phb{width:72px;height:72px;border-radius:14px;background:var(--soft) center/cover no-repeat;flex:none}
+.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;cursor:pointer;font-weight:500}
+.chip span{color:var(--mute);font-size:12px}
+/* counter-first layout */
+.cview{max-width:640px;margin:0 auto}
+.meta{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:0 2px;min-height:34px;color:var(--mute);font-size:14px;text-align:left;font-weight:400;border-radius:10px}
+.meta svg{width:18px;height:18px;flex:none;stroke:var(--yarn);fill:none;stroke-width:1.8}
+.meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta b{color:var(--ink);font-weight:500}
+.meta i{margin-left:auto;font-style:normal;flex:none;font-size:13px}
+.cbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px max(4vw,16px) 10px;margin-inline:calc(-1*max(4vw,16px))}
+.cbar::-webkit-scrollbar{display:none}
+.cpill{flex:none;border-radius:999px;min-height:40px;padding:0 14px;display:inline-flex;gap:6px;align-items:center;font-size:15px;position:relative}
+.cpill b{font-weight:800;font-variant-numeric:tabular-nums}
+.cpill[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cpill .dn{width:8px;height:8px;border-radius:50%;background:var(--yarn)}
+.cpill.cadd{color:var(--mute);border-style:dashed}
+.mainc{display:flex;flex-direction:column;gap:10px;min-height:max(470px,calc(100dvh - 252px));padding:12px}
+.mainc .tapz{flex:1;align-content:center;gap:10px}
+.mainc .tapz .num{font-size:clamp(130px,40vw,230px)}
+.mainc .tapz .sub{font-size:16px}
+.mainc .rem.now{font-size:16px;padding:12px 14px}
+/* calc */
+.big{font-size:clamp(40px,9vw,56px);color:var(--yarn)}
+.calc .card{display:grid;align-content:start}
+.calc h2{font-size:24px;margin-bottom:4px}
+.calc p.d{color:var(--mute);font-size:14px;margin:0 0 12px}
+.res{background:var(--yarn2);border-radius:14px;padding:12px 14px;margin-top:12px}
+.res .k{font-size:14px;color:var(--mute)}
+.strip{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px}
+.strip i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.strip i.a{background:var(--acc);border-radius:2px}
+.seq{font-size:17px;font-weight:600;line-height:1.7}
+/* photo */
+.pwrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-inline:calc(-1*max(4vw,16px))}
+@media(min-width:900px){.pwrap{grid-template-columns:minmax(0,1fr) 340px;margin-inline:0}.stage{border-radius:20px}}
+.stage{position:relative;height:min(58vh,680px);min-height:360px;background:#121012;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pempty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:#eee;text-align:center;padding:24px;
+ background:radial-gradient(circle at 50% 40%,#3a2522,#121012 70%)}
+.pempty .num{font-size:26px}
+.bigbtn{display:inline-grid;place-items:center;min-height:56px;padding:0 28px;border-radius:999px;background:var(--ink);color:var(--bg);border:0;font-weight:600;font-size:18px;cursor:pointer}
+.bigbtn:disabled{opacity:.4}
+.wide{width:100%}
+.tools{position:absolute;left:10px;right:10px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px;border-radius:999px;background:rgba(28,22,24,.82);color:#fff;border:0;font-weight:600;cursor:pointer;backdrop-filter:blur(6px)}
+.pill svg,.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.seg2{padding:3px;gap:0}.seg2 button{min-height:40px;border:0;border-radius:999px;background:transparent;color:#fff;display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-weight:600}
+.seg2 button[aria-pressed=true]{background:#fff;color:#1c1618}
+.busy{position:absolute;inset:0;background:rgba(10,8,9,.62);display:grid;place-content:center;justify-items:center;gap:8px;color:#fff;text-align:center}
+.busy b{font-size:22px}.busy span{font-size:14px;opacity:.85}
+.ringp{width:130px;height:130px}.ringp circle{fill:none;stroke-width:7}.ringp .bg{stroke:rgba(255,255,255,.25)}
+.ringp .fg{stroke:#fff;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transform:rotate(-90deg);transform-origin:60px 60px;transition:stroke-dashoffset .6s}
+.ringp text{fill:#fff;font:800 26px "Noto Sans KR",sans-serif;text-anchor:middle}
+.panel{display:grid;gap:12px;align-content:start;padding:0 max(4vw,16px)}
+@media(min-width:900px){.panel{padding:0}}
+.panel>div{display:grid;gap:12px}
+.brow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brow input[type=range]{flex:1;min-width:120px;min-height:44px;border:0;padding:0;background:none;accent-color:var(--ink)}
+.dot{display:inline-block;border-radius:50%;background:var(--ink);flex:none}.dot.s{width:8px;height:8px}.dot.l{width:22px;height:22px}
+.ico{width:48px;padding:0;display:grid;place-items:center;border-color:transparent;background:light-dark(#f3eff0,#2a2326)}
+.seg{display:flex;border-radius:999px;background:light-dark(#f0ecec,#2a2326);padding:3px}
+.seg button{border:0;border-radius:999px;background:transparent;min-height:40px;font-weight:600;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 1.5px var(--ink)}
+.hint{font-size:14px;color:var(--mute);margin:0}.hint.c{text-align:center}
+.tot{display:flex;align-items:baseline;gap:2px}.tot .num{font-size:60px;color:var(--ink)}
+.err{color:light-dark(#b3261e,#ff8a80);font-size:14px}
+.err:empty{display:none}
+.trainbox{display:grid;gap:6px;border-top:1.5px dashed var(--line);padding-top:12px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <button class="ptitle" id="ptitle" aria-label="프로젝트 목록 열기"><span id="pName">프로젝트</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="ic" id="lockBtn" aria-pressed="false" aria-label="카운터 잠금" title="잠금: 실수로 눌러도 숫자가 바뀌지 않아요"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="lockShackle" d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg></button>
+    <button class="ic" id="undo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  </div>
+</header>
+<nav class="tabs" aria-label="화면">
+  <a class="tab" href="#counter" data-v="counter"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9 12h6M12 9v6"/></svg>카운터</a>
+  <a class="tab" href="#photo" data-v="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 코 세기</a>
+  <a class="tab" href="#calc" data-v="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>계산기</a>
+</nav>
+<main>
+  <section class="view cview" id="v-counter">
+    <button class="meta" id="meta"></button>
+    <div class="cbar" id="cbar" role="tablist" aria-label="카운터 고르기"></div>
+    <div id="ctrs"></div>
+    <div class="sechd"><h2>이어뜨기</h2></div>
+    <div class="resume" id="resume"></div>
+    <div class="sechd"><h2>프로젝트 정보</h2></div>
+    <div class="card info" id="info"></div>
+  </section>
+
+  <section class="view" id="v-photo">
+    <div class="pwrap">
+      <div class="stage" id="stage">
+        <canvas id="cv" aria-label="편물 사진. 칠하거나 점을 눌러 고칠 수 있어요"></canvas>
+        <div class="pempty" id="pEmpty">
+          <div class="num">편물 사진을 올려 주세요</div>
+          <div>바늘 위의 코나 한 단의 V자 코가 잘 보이게, 가까이서 찍으면 정확해요.</div>
+          <label class="bigbtn" for="file">사진 고르기</label>
+        </div>
+        <div class="tools" id="tools" hidden>
+          <div class="pill seg2" id="toolSeg">
+            <button data-t="brush" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6z M4 20l3-3"/></svg>브러시</button>
+            <button data-t="erase" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 20h11 M4 15l9-9 6 6-8 8H8z"/></svg>지우개</button>
+          </div>
+          <label class="pill" for="file"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 5"/></svg>사진 바꾸기</label>
+          <button class="pill" id="fitBtn" hidden>전체 보기</button>
+        </div>
+        <div class="busy" id="busy" hidden>
+          <svg viewBox="0 0 120 120" class="ringp"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="ringFg"/><text x="60" y="68" id="ringTx">1/4</text></svg>
+          <b id="busyT">세는 중…</b><span>화면을 닫지 마세요.</span>
+          <button class="pill" id="cancel">취소</button>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <div class="panel">
+        <div id="pPaint">
+          <div class="brow">
+            <span class="hint">브러시 굵기</span><i class="dot s"></i>
+            <input type="range" id="bsz" min="8" max="70" value="26" aria-label="브러시 굵기">
+            <i class="dot l"></i>
+            <button class="ico" id="mUndo" aria-label="칠하기 되돌리기"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 010 12h-3"/></svg></button>
+            <button class="ico" id="mClear" aria-label="칠한 것 모두 지우기"><svg viewBox="0 0 24 24"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"/></svg></button>
+          </div>
+          <div class="f2">
+            <label>뜨는 방식 <select id="kType">
+              <option value="auto" selected>자동 (섞여 있어도 돼요)</option>
+              <option value="needle">바늘 위의 코</option>
+              <option value="stock">겉뜨기 면 (메리야스)</option>
+              <option value="purl">안뜨기 면</option>
+              <option value="garter">가터뜨기</option>
+              <option value="rib">고무뜨기</option>
+              <option value="icord">아이코드</option>
+              <option value="castOn">코잡은 가장자리</option>
+            </select></label>
+            <label>셀 것 <select id="kWhat"><option value="sts">코 수 (가로)</option><option value="rows">단 수 (세로)</option></select></label>
+          </div>
+          <p class="hint c">셀 코 위를 칠하세요. 안 칠하면 사진 전체를 세요.</p>
+          <button class="bigbtn wide" id="countBtn" disabled>세기</button>
+          <button class="ghost wide" id="manualBtn" disabled>AI 없이 직접 점 찍기</button>
+        </div>
+        <div id="pRes" hidden>
+          <div class="brow">
+            <div class="seg" id="grp"><button data-g="10" aria-pressed="true">10개씩</button><button data-g="5" aria-pressed="false">5개씩</button></div>
+            <button class="chip" id="hideBtn" aria-pressed="false">점 숨기기</button>
+            <button class="chip" id="repaint">다시 칠하기</button>
+            <button class="chip" id="ends">양 끝 맞추기</button>
+          </div>
+          <div class="tot"><span class="num" id="pCount">0</span><span class="num">코</span></div>
+          <p class="hint" id="pNote"></p>
+          <p class="hint" id="endsHint" hidden style="color:var(--acc);font-weight:600"></p>
+          <p class="hint">두 손가락으로 벌려 확대하세요. 점을 끌면 옮겨지고, 누르면 지워져요. 빈 곳을 누르면 점이 생겨요. 개수는 맞는데 위치가 어긋나면 '양 끝 맞추기'로 첫 코와 끝 코를 눌러 보세요.</p>
+          <div class="trainbox" id="trainBox" hidden>
+            <button class="pri wide" id="trainSave">학습용으로 저장</button>
+            <p class="hint" id="trainInfo">점을 모두 바로잡은 뒤 저장하세요. 사진과 점이 내 계정에만 저장돼요.</p>
+          </div>
+          <div class="row"><button id="pUndo">되돌리기</button><select id="toCtr" aria-label="보낼 카운터" style="flex:1;width:auto"></select><button id="send">카운터에 넣기</button></div>
+        </div>
+        <div class="err" id="pErr"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view calc" id="v-calc">
+    <div class="grid">
+      <div class="card">
+        <h2>게이지 변환</h2>
+        <p class="d">도안 게이지와 내 게이지가 다를 때 코·단 수를 바꿔 줘요. (10cm 기준)</p>
+        <div class="f2">
+          <label>도안 코 <input type="number" inputmode="decimal" id="gPs" value="22"></label>
+          <label>도안 단 <input type="number" inputmode="decimal" id="gPr" value="30"></label>
+          <label>내 코 <input type="number" inputmode="decimal" id="gMs" value="20"></label>
+          <label>내 단 <input type="number" inputmode="decimal" id="gMr" value="28"></label>
+          <label>도안 코수 <input type="number" inputmode="numeric" id="gNs" value="110"></label>
+          <label>도안 단수 <input type="number" inputmode="numeric" id="gNr" value="60"></label>
+        </div>
+        <div class="res" id="gRes"></div>
+      </div>
+      <div class="card">
+        <h2>코잡기</h2>
+        <p class="d">원하는 폭과 내 게이지로 잡을 코 수를 구해요. 무늬 배수와 가장자리 코도 맞춰요.</p>
+        <div class="f2">
+          <label>완성 폭 (cm) <input type="number" inputmode="decimal" id="cW" value="50"></label>
+          <label>내 게이지 (코/10cm) <input type="number" inputmode="decimal" id="cG" value="20"></label>
+          <label>무늬 배수 <input type="number" inputmode="numeric" id="cM" value="4"></label>
+          <label>배수에 더할 코 <input type="number" inputmode="numeric" id="cP" value="2"></label>
+          <label>가장자리 코 (합계) <input type="number" inputmode="numeric" id="cE" value="0"></label>
+        </div>
+        <div class="res" id="cRes"></div>
+      </div>
+      <div class="card">
+        <h2>균등하게 늘리기·줄이기</h2>
+        <p class="d">한 단에서 여러 코를 고르게 늘리거나 줄이는 순서를 알려 줘요.</p>
+        <div class="f2">
+          <label>지금 코 수 <input type="number" inputmode="numeric" id="eN" value="100"></label>
+          <label>늘리거나 줄일 코 <input type="number" inputmode="numeric" id="eK" value="8"></label>
+          <label>방식 <select id="eT"><option value="inc">늘리기</option><option value="dec">줄이기 (2코 모아뜨기)</option></select></label>
+          <label>뜨는 법 <select id="eF"><option value="flat">평면 (왕복)</option><option value="round">원통 (둘레)</option></select></label>
+        </div>
+        <div class="res" id="eRes"></div>
+      </div>
+    </div>
+  </section>
+  <p class="sync" id="sync">이 기기에 저장 중</p>
+</main>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="크게 보기">
+  <div class="fh"><h2 id="fName"></h2><button id="fClose">닫기</button></div>
+  <button class="fz" id="fTap" aria-label="1단 더하기"><span class="num" id="fNum">0</span><span class="sub" id="fSub"></span><span class="tip">화면 아무 곳이나 눌러서 +1</span></button>
+  <div><div id="fRem" style="display:grid;gap:8px;margin-bottom:10px"></div><div class="fb"><button id="fDec">− 1단 빼기</button><button id="fUndo">되돌리기</button></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)};
+const LS='knit-helper-v1';
+
+/* ---------- data ---------- */
+function starter(){return{id:uid(),name:'내 뜨개',updatedAt:0,memo:'',info:{yarns:[],needle:'',pattern:'',link:'',gs:'',gr:'',start:''},counters:[{id:uid(),name:'단수',value:0,goal:0,rem:[]}]}}
+let st={cur:null,projects:[]};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&Array.isArray(s.projects))st=s}catch{}
+if(!st.projects.length){const p=starter();st.projects=[p];st.cur=p.id}
+const proj=()=>st.projects.find(p=>p.id===st.cur)||st.projects[0];
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch{}};
+
+let db=null,col=null,dirty=new Set(),deleted=new Set(),flushT=null,writing=false;
+function touch(p){p.updatedAt=Date.now();saveLocal();dirty.add(p.id);clearTimeout(flushT);flushT=setTimeout(flush,700)}
+async function flush(){
+ if(!col||writing)return;writing=true;
+ try{
+  for(const id of [...deleted]){await col.doc(id).delete();deleted.delete(id)}
+  for(const id of [...dirty]){const p=st.projects.find(x=>x.id===id);dirty.delete(id);if(p)await col.doc(id).set(JSON.parse(JSON.stringify(p)))}
+  setSync('내 계정에 저장됨 · 다른 기기에서도 이어서 볼 수 있어요');
+ }catch(e){setSync('저장이 잠시 실패했어요. 이 기기에는 남아 있어요.');}
+ writing=false;if(dirty.size||deleted.size)setTimeout(flush,1500);
+}
+const setSync=m=>$('#sync').textContent=m;
+(async()=>{
+ try{
+  if(typeof claude==='undefined'||!claude.use){setSync('이 기기에만 저장 중');return}
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!d||!u){setSync('이 기기에만 저장 중 (로그인하면 계정에 저장돼요)');return}
+  const id=await u.id();db=d;col=db.collection('data/users/'+id);
+  const tm=setTimeout(()=>setSync('계정 저장소 연결이 늦어요. 이 기기에는 저장 중'),10000);
+  col.onSnapshot(snap=>{
+   clearTimeout(tm);
+   const remote=snap.docs.map(s=>s.data());
+   const map=new Map(st.projects.map(p=>[p.id,p]));
+   for(const r of remote){if(deleted.has(r.id))continue;const l=map.get(r.id);if(!l||(r.updatedAt||0)>=(l.updatedAt||0))map.set(r.id,JSON.parse(JSON.stringify(r)))}
+   if(!snap.metadata?.fromCache){
+    const rid=new Set(remote.map(r=>r.id));
+    for(const [k,p] of map){if(!rid.has(k)){if(p.updatedAt&&!p.synced)dirty.add(k);else if(p.synced||!p.updatedAt&&remote.length)map.delete(k)}}
+   }
+   let arr=[...map.values()];arr.forEach(p=>{if(remote.some(r=>r.id===p.id))p.synced=true});
+   if(!arr.length){const p=starter();arr=[p]}
+   st.projects=arr;if(!arr.some(p=>p.id===st.cur))st.cur=arr[0].id;
+   saveLocal();renderAll();if(dirty.size)flush();else setSync('내 계정에 저장됨 · 다른 기기에서도 이어서 볼 수 있어요');
+  },()=>{clearTimeout(tm);setSync('계정 저장소에 연결하지 못했어요. 이 기기에는 저장 중')});
+ }catch{setSync('이 기기에만 저장 중')}
+})();
+
+/* ---------- helpers ---------- */
+const IC={
+ hist:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+ big:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+ set:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ yarn:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 7.5c4.5 1 8.5 5 9.5 11M9.5 4.5c3 3 5.5 8 5.5 14.5M4.5 13c4 0 8 2 10 6"/></svg>'
+};
+const dayDiff=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)};
+const fmtDay=t=>{const d=new Date(t),n=dayDiff(t),y=d.getFullYear()!==new Date().getFullYear()?`${d.getFullYear()}년 `:'';
+ return `${y}${d.getMonth()+1}월 ${d.getDate()}일`+(n===0?' (오늘)':n===1?' (어제)':n>1?` (${n}일 전)`:'')};
+const fmtTime=t=>{const d=new Date(t),n=dayDiff(t),hm=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+ return (n===0?'오늘':n===1?'어제':`${d.getMonth()+1}월 ${d.getDate()}일`)+' '+hm};
+const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[1]}년 ${+m[2]}월 ${+m[3]}일`:esc(s)};
+const safeUrl=u=>{u=(u||'').trim();if(!u)return'';if(!/^[a-z]+:/i.test(u))u='https://'+u;return /^https?:\/\//i.test(u)?u:''};
+function infoOf(p){p.info=p.info||{};const i=p.info;if(!Array.isArray(i.yarns))i.yarns=[];return i}
+const ctrOf=(p,id)=>p.counters.find(x=>x.id===id);
+
+/* ---------- projects ---------- */
+function renderProj(){
+ const p=proj();$('#pName').textContent=p.name;
+ $('#lockBtn').setAttribute('aria-pressed',p.locked?'true':'false');
+ $('#lockShackle').setAttribute('d',p.locked?'M8 11V8a4 4 0 0 1 8 0v3':'M8 11V8a4 4 0 0 1 7.6-1.7');
+}
+function newProject(){return{id:uid(),name:'새 프로젝트',updatedAt:0,memo:'',info:{yarns:[],needle:'',pattern:'',link:'',gs:'',gr:'',start:new Date().toISOString().slice(0,10)},counters:[{id:uid(),name:'단수',value:0,goal:0,rem:[]}]}}
+function projSheet(){
+ const list=st.projects.slice().sort((a,b)=>(b.lastAt||b.updatedAt||0)-(a.lastAt||a.updatedAt||0));
+ openSheet(`<h2>프로젝트</h2><div class="plist">${list.map(p=>{const lc=ctrOf(p,p.lastC)||p.counters[0],i=infoOf(p);
+  const bits=[p.lastAt?fmtDay(p.lastAt):'아직 시작 전',lc&&p.lastAt?`${esc(lc.name)} ${lc.value}단`:'',i.needle?esc(i.needle)+(/^\d+(\.\d+)?$/.test(i.needle)?'mm':''):''].filter(Boolean);
+  return`<button class="pitem" data-p="${esc(p.id)}" aria-current="${p.id===st.cur}"><b>${esc(p.name)}</b><span>${bits.join(' · ')}</span></button>`}).join('')}</div>
+  <div class="row"><button class="pri" id="pNew">+ 새 프로젝트</button><button id="pDel" style="margin-left:auto">지금 프로젝트 삭제</button></div><p class="hint" id="pMsg"></p>`);
+ $('#sheet .plist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;st.cur=b.dataset.p;saveLocal();closeSheet();renderAll();scrollTo(0,0)};
+ $('#pNew').onclick=()=>{const n=newProject();st.projects.push(n);st.cur=n.id;touch(n);closeSheet();renderAll();openInfo(true)};
+ const del=$('#pDel');del.onclick=()=>{const p=proj();
+  if(del.dataset.sure){st.projects=st.projects.filter(x=>x.id!==p.id);deleted.add(p.id);dirty.delete(p.id);
+   if(!st.projects.length){const s=newProject();st.projects=[s]}
+   st.cur=st.projects[0].id;saveLocal();clearTimeout(flushT);flushT=setTimeout(flush,300);closeSheet();renderAll();toast('삭제했어요')}
+  else{del.dataset.sure=1;del.textContent='정말 삭제';$('#pMsg').textContent=`한 번 더 누르면 '${p.name}'와 카운터, 기록이 모두 지워져요.`}};
+}
+$('#ptitle').onclick=projSheet;
+$('#lockBtn').onclick=()=>{const p=proj();p.locked=!p.locked;touch(p);renderProj();renderCtrs();
+ toast(p.locked?'잠갔어요. 눌러도 숫자가 바뀌지 않아요':'잠금을 풀었어요')};
+
+/* ---------- resume (이어뜨기) ---------- */
+function renderResume(){
+ const p=proj(),lc=ctrOf(p,p.lastC);
+ const when=p.lastAt?`마지막으로 뜬 날 <b>${fmtDay(p.lastAt)}</b>${lc?`<br><b>${esc(lc.name)} ${lc.value}단</b>까지 떴어요`:''}`
+  :'아직 뜨기 전이에요. 카운터를 누르기 시작하면 여기에 어디까지 떴는지 남아요.';
+ $('#resume').innerHTML=`<div class="when">${when}</div>
+  <div class="timerow"><span class="t">작업 시간 <b id="tNum"></b></span><button id="tBtn"></button></div>`;
+ renderTimer();
+}
+$('#resume').onclick=e=>{
+ if(e.target.closest('#tBtn')){const p=proj();if(p.tStart){p.tMs=(p.tMs||0)+Date.now()-p.tStart;p.tStart=0}else p.tStart=Date.now();touch(p);renderTimer();return}
+ const g=e.target.closest('[data-go]');if(g){const el=document.querySelector(`.ctr[data-c="${CSS.escape(g.dataset.go)}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'center'})}
+};
+const fmtT=ms=>{const m=Math.floor(ms/60000),h=Math.floor(m/60);return h?`${h}시간 ${m%60}분`:`${m}분 ${Math.floor(ms/1000)%60}초`};
+function renderTimer(){const n=$('#tNum'),b=$('#tBtn');if(!n)return;const p=proj(),run=!!p.tStart,ms=(p.tMs||0)+(run?Date.now()-p.tStart:0);
+ n.textContent=fmtT(ms);b.textContent=run?'일시정지':'시간 재기';b.classList.toggle('pri',run)}
+setInterval(()=>{if(proj().tStart)renderTimer()},1000);
+
+/* ---------- project info card ---------- */
+function renderInfo(){
+ const p=proj(),i=infoOf(p),rows=[];
+ const ys=i.yarns.filter(y=>y.name||y.brand||y.color||y.lot);
+ ys.forEach((y,k)=>rows.push([ys.length>1?`실 ${k+1}`:'실',esc([y.brand,y.name].filter(Boolean).join(' ')||'이름 없음')+(y.color?` · 색 ${esc(y.color)}`:'')+(y.lot?` · 로트 ${esc(y.lot)}`:'')]));
+ if(i.needle)rows.push(['바늘',esc(i.needle)+(/^\d+(\.\d+)?$/.test(i.needle.trim())?'mm':'')]);
+ const lk=safeUrl(i.link);
+ if(i.pattern||lk)rows.push(['도안',lk?`<a href="${esc(lk)}" target="_blank" rel="noopener">${esc(i.pattern||'도안 열기')} ↗</a>`:esc(i.pattern)]);
+ if(i.gs||i.gr)rows.push(['게이지',`${esc(i.gs||'?')}코 × ${esc(i.gr||'?')}단 <span style="color:var(--mute)">(10cm)</span>`]);
+ if(i.start)rows.push(['시작',fmtDate(i.start)]);
+ if(p.memo)rows.push(['메모',`<span class="clamp">${esc(p.memo)}</span>`]);
+ const ph=i.photo?`<div class="ph" style="background-image:url('${esc(i.photo)}')" role="img" aria-label="프로젝트 사진"></div>`:`<div class="ph">${IC.yarn}</div>`;
+ const vis=rows;
+ $('#info').innerHTML=ph+(rows.length?`<dl>${vis.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
+  :`<div class="empty2"><b style="color:var(--ink)">어떤 실, 몇 호 바늘이었더라?</b><br>실 이름과 바늘 호수를 적어 두면 쉬었다 다시 떠도 바로 보여요.</div>`)
+  +`<div class="ed">${false?`<button class="chip" data-more>${infoOpen?'접기':`${rows.length-3}개 더 보기`}</button>`:'<span>프로젝트 정보</span>'}<button class="chip" data-ed>${rows.length?'편집':'적어 두기'}</button></div>`;
+}
+let infoOpen=false;
+$('#info').onclick=e=>{if(e.target.closest('a'))return;if(e.target.closest('[data-more]')){infoOpen=!infoOpen;return renderInfo()}openInfo()};
+function openInfo(isNew){
+ const p=proj(),i=JSON.parse(JSON.stringify(infoOf(p)));if(!i.yarns.length)i.yarns.push({name:'',brand:'',color:'',lot:''});let photo=i.photo||'';
+ const yHtml=()=>i.yarns.map((y,k)=>`<div class="yb" data-y="${k}"><div class="f2">
+   <label>실 이름<input data-k="name" value="${esc(y.name)}" placeholder="예: 메리노 울 DK"></label>
+   <label>브랜드<input data-k="brand" value="${esc(y.brand)}" placeholder="예: 바늘이야기"></label>
+   <label>색 번호·색 이름<input data-k="color" value="${esc(y.color)}" placeholder="예: 803 베이지"></label>
+   <label>로트(염색) 번호<input data-k="lot" value="${esc(y.lot)}" placeholder="실 라벨에 있어요"></label></div>
+   ${i.yarns.length>1?`<button class="ghost" data-yrm="${k}" style="justify-self:start;color:var(--mute)">이 실 빼기</button>`:''}</div>`).join('');
+ const syncY=()=>document.querySelectorAll('#iY .yb').forEach(el=>{const y=i.yarns[el.dataset.y];el.querySelectorAll('[data-k]').forEach(n=>y[n.dataset.k]=n.value.trim())});
+ openSheet(`<h2>${isNew?'새 프로젝트':'프로젝트 정보'}</h2>
+  <label>프로젝트 이름<input id="iName" value="${esc(isNew?'':p.name)}" placeholder="예: 래글런 스웨터"></label>
+  <h3>실</h3><div class="yarns" id="iY">${yHtml()}</div><button id="iYAdd" style="margin-top:8px">+ 실 추가 (배색 등)</button>
+  <h3>바늘·게이지</h3><div class="f2">
+   <label>바늘 호수<input id="iNeedle" value="${esc(i.needle)}" placeholder="예: 4.5 또는 4mm 줄바늘 80cm"></label>
+   <label>시작한 날<input type="date" id="iStart" value="${esc(i.start)}"></label>
+   <label>게이지 코 (10cm)<input id="iGs" type="number" inputmode="decimal" value="${esc(i.gs)}" placeholder="예: 22"></label>
+   <label>게이지 단 (10cm)<input id="iGr" type="number" inputmode="decimal" value="${esc(i.gr)}" placeholder="예: 30"></label></div>
+  <h3>도안</h3><div class="f2">
+   <label>도안 이름<input id="iPat" value="${esc(i.pattern)}" placeholder="예: 스트라이프 카디건 L"></label>
+   <label>도안 링크<input id="iLink" type="url" inputmode="url" value="${esc(i.link)}" placeholder="https://"></label></div>
+  <h3>사진</h3><div class="row"><div class="phb" id="iPh"></div><label class="btnl" for="iFile">사진 고르기</label><input type="file" id="iFile" accept="image/*" hidden><button class="ghost" id="iPhRm">빼기</button></div>
+  <h3>메모</h3><textarea id="iMemo" aria-label="메모" placeholder="사이즈, 바꾼 부분, 다음에 할 일">${esc(p.memo||'')}</textarea>
+  <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="iSave">저장</button></div>`,isNew);
+ const showPh=()=>{$('#iPh').style.backgroundImage=photo?`url('${photo}')`:'';$('#iPhRm').hidden=!photo};showPh();
+ $('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const bm=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(async()=>{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();return im});
+   const k=Math.min(1,360/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+   c.getContext('2d').drawImage(bm,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8);showPh()}catch{toast('사진을 열지 못했어요')}};
+ $('#iPhRm').onclick=()=>{photo='';showPh()};
+ $('#iYAdd').onclick=()=>{syncY();i.yarns.push({name:'',brand:'',color:'',lot:''});$('#iY').innerHTML=yHtml();$('#iY .yb:last-child input').focus()};
+ $('#iY').onclick=e=>{const b=e.target.closest('[data-yrm]');if(!b)return;syncY();i.yarns.splice(+b.dataset.yrm,1);$('#iY').innerHTML=yHtml()};
+ $('#iSave').onclick=()=>{syncY();
+  p.name=$('#iName').value.trim()||(isNew?'새 프로젝트':p.name);
+  p.info={...i,yarns:i.yarns.filter(y=>y.name||y.brand||y.color||y.lot),needle:$('#iNeedle').value.trim(),start:$('#iStart').value,gs:$('#iGs').value.trim(),gr:$('#iGr').value.trim(),
+   pattern:$('#iPat').value.trim(),link:$('#iLink').value.trim(),photo};
+  p.memo=$('#iMemo').value;touch(p);closeSheet();renderAll();toast('저장했어요')};
+}
+
+/* ---------- counters ---------- */
+const undoStack=[];
+function remInfo(r,v){
+ const next=v+1,last=r.start+r.every*(r.times-1);
+ if(r.every<1)return null;
+ if(next<r.start)return{now:false,txt:`${r.label}: ${r.start}단부터 (${r.start-next}단 후)`};
+ const k=Math.floor((next-r.start)/r.every);
+ if(r.times&&k>=r.times)return{now:false,done:true,txt:`${r.label}: ${r.times}회 모두 끝났어요`};
+ if((next-r.start)%r.every===0)return{now:true,txt:`이번 ${next}단에서 ${r.label}${r.times?` · ${k+1}/${r.times}회`:''}`};
+ const nx=r.start+(k+1)*r.every;
+ if(r.times&&nx>last)return{now:false,done:true,txt:`${r.label}: ${r.times}회 모두 끝났어요`};
+ return{now:false,txt:`다음 ${r.label}: ${nx}단 (${nx-next}단 후)${r.times?` · ${k+2}/${r.times}회`:''}`};
+}
+function repHtml(c){if(!c.rep)return'<div class="repc"><span>무늬 반복</span><span>설정에서 추가</span></div>';
+ const inR=c.value%c.rep,no=Math.floor(c.value/c.rep)+1;return`<div class="repc"><span>무늬 <b>${inR+1}</b> / ${c.rep}단</span><span>${no}번째 반복</span></div>`}
+function curCtr(p){let c=ctrOf(p,p.curC)||ctrOf(p,p.lastC)||p.counters[0];return c}
+function renderMeta(){
+ const p=proj(),i=infoOf(p),y=i.yarns.find(y=>y.name||y.brand);
+ const bits=[y?[y.brand,y.name].filter(Boolean).join(' ')+(i.yarns.length>1?` 외 ${i.yarns.length-1}`:''):'',i.needle?i.needle+(/^\d+(\.\d+)?$/.test(i.needle.trim())?'mm':''):''].filter(Boolean);
+ $('#meta').innerHTML=IC.yarn+(bits.length?`<span><b>${esc(bits.join(' · '))}</b></span><i>정보 ›</i>`:'<span>실 이름, 바늘 호수 적어 두기</span><i>›</i>');
+ $('#meta').setAttribute('aria-label','프로젝트 정보: '+(bits.join(', ')||'비어 있음'));
+}
+$('#meta').onclick=()=>openInfo();
+function renderCtrs(){
+ const p=proj(),c=curCtr(p);
+ $('#cbar').innerHTML=p.counters.map(x=>{const now=(x.rem||[]).some(r=>remInfo(r,x.value)?.now);
+  return`<button class="cpill" role="tab" data-pick="${esc(x.id)}" aria-selected="${x===c}">${now?'<span class="dn" aria-label="알림"></span>':''}${esc(x.name)} <b>${x.value}</b></button>`}).join('')
+  +`<button class="cpill cadd" id="addCtr" aria-label="카운터 추가">+ 추가</button>`;
+ if(!c){$('#ctrs').innerHTML='<div class="empty">카운터가 없어요. 위의 + 추가를 눌러 만들어 주세요.</div>';renderResume();renderMeta();return}
+ const rs=(c.rem||[]).map(r=>remInfo(r,c.value)).filter(Boolean).sort((a,b)=>b.now-a.now);
+ const pct=c.goal?Math.min(100,c.value/c.goal*100):0;
+ $('#ctrs').innerHTML=`<div class="card ctr mainc${p.locked?' locked':''}" data-c="${esc(c.id)}">
+   <div class="hd"><h3>${esc(c.name)}</h3><button class="ic" data-act="hist" aria-label="${esc(c.name)} 기록" title="기록">${IC.hist}</button><button class="ic" data-act="focus" aria-label="${esc(c.name)} 전체 화면" title="전체 화면">${IC.big}</button><button class="ic" data-act="edit" aria-label="${esc(c.name)} 설정" title="설정">${IC.set}</button></div>
+   ${rs.filter(r=>r.now).map(r=>`<div class="rem now">${esc(r.txt)}</div>`).join('')}
+   <button class="tapz" data-act="inc" aria-label="${esc(c.name)} 1단 더하기, 지금 ${c.value}">${p.locked?`<span class="lockb">${IC.lock}</span>`:''}
+    <span class="num">${c.value}</span><span class="sub">지금 ${c.value+1}단째${c.goal?` · 목표 ${c.goal}단`:''}</span><span class="tip">${p.locked?'잠겨 있어요':'눌러서 +1 · 길게 눌러 숫자 입력'}</span></button>
+   ${c.goal?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}
+   <div class="ctrl"><button class="minus" data-act="dec" aria-label="1 빼기">−</button>${repHtml(c)}</div>
+   ${rs.filter(r=>!r.now).map(r=>`<div class="rem">${esc(r.txt)}</div>`).join('')}
+  </div>`;
+ renderResume();renderMeta();
+}
+$('#cbar').onclick=e=>{
+ if(e.target.closest('#addCtr')){const p=proj();const c={id:uid(),name:'새 카운터',value:0,goal:0,rem:[]};p.counters.push(c);p.curC=c.id;touch(p);renderCtrs();return editCtr(c,true)}
+ const b=e.target.closest('[data-pick]');if(!b)return;const p=proj();p.curC=b.dataset.pick;saveLocal();renderCtrs();
+};
+let lpT=null,lpFired=false,lpXY=null;
+const ctrsEl=$('#ctrs');
+ctrsEl.addEventListener('pointerdown',e=>{const b=e.target.closest('.tapz');lpFired=false;if(!b)return;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);
+ const id=b.closest('[data-c]').dataset.c;lpT=setTimeout(()=>{lpFired=true;try{navigator.vibrate&&navigator.vibrate(30)}catch{}numSheet(id)},550)});
+ctrsEl.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>12)clearTimeout(lpT)});
+['pointerup','pointercancel'].forEach(t=>ctrsEl.addEventListener(t,()=>clearTimeout(lpT)));
+ctrsEl.addEventListener('contextmenu',e=>{if(e.target.closest('.tapz'))e.preventDefault()});
+ctrsEl.onclick=e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;
+ const p=proj(),c=ctrOf(p,b.closest('[data-c]').dataset.c);if(!c)return;
+ const a=b.dataset.act;
+ if(a==='edit')return editCtr(c);
+ if(a==='focus')return openFocus(c.id);
+ if(a==='hist')return histSheet(c.id);
+ if(a==='inc'&&lpFired){lpFired=false;return}
+ bump(p,c,a==='inc'?1:-1);
+};
+function setVal(p,c,v,undo=true){
+ const prev=c.value;v=Math.max(0,v|0);if(prev===v)return false;
+ if(undo){undoStack.push({pid:p.id,cid:c.id,v:prev});if(undoStack.length>50)undoStack.shift()}
+ c.value=v;(c.log=c.log||[]).push({t:Date.now(),f:prev,v});if(c.log.length>40)c.log.splice(0,c.log.length-40);
+ p.lastAt=Date.now();p.lastC=c.id;p.curC=c.id;touch(p);renderCtrs();renderFocus();return true;
+}
+function bump(p,c,d){
+ if(p.locked){try{navigator.vibrate&&navigator.vibrate([10,60,10])}catch{}return toast('잠겨 있어요. 위의 자물쇠를 눌러 풀어 주세요')}
+ if(!setVal(p,c,c.value+d))return;
+ try{navigator.vibrate&&navigator.vibrate(d>0?15:[8,40,8])}catch{}
+ const now=(c.rem||[]).map(r=>remInfo(r,c.value)).find(r=>r&&r.now);if(now&&d>0)toast(now.txt);
+ if(c.rep&&d>0&&c.value%c.rep===0)toast(`무늬 ${c.value/c.rep}번째 반복 끝!`);
+}
+function numSheet(cid){
+ const p=proj(),c=ctrOf(p,cid);if(!c)return;
+ openSheet(`<h2>${esc(c.name)} 숫자 바꾸기</h2><p class="hint" style="margin-bottom:10px">지금까지 뜬 단수를 넣어 주세요. 바꾼 내용은 기록에 남아요.</p>
+  <input class="numin" id="nIn" type="number" inputmode="numeric" min="0" value="${c.value}" aria-label="단수">
+  <div class="step" style="margin-top:10px"><button data-s="-10">−10</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="10">+10</button></div>
+  <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="nSave">저장</button></div>`);
+ const n=$('#nIn');setTimeout(()=>{n.focus();n.select()},60);
+ $('#sheet .step').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;n.value=Math.max(0,(parseInt(n.value)||0)+ +b.dataset.s)};
+ const save=()=>{const v=Math.max(0,parseInt(n.value)||0);closeSheet();if(setVal(p,c,v))toast(`${c.name} ${v}단으로 바꿨어요`)};
+ $('#nSave').onclick=save;n.onkeydown=e=>{if(e.key==='Enter')save()};
+}
+function histSheet(cid){
+ const p=proj(),c=ctrOf(p,cid);if(!c)return;const L=(c.log||[]).slice().reverse();
+ openSheet(`<h2>${esc(c.name)} 기록</h2>
+  ${L.length?`<p class="hint" style="margin-bottom:6px">최근 ${L.length}번 바뀐 기록이에요.</p><ul class="hist">${L.map(l=>`<li><span>${fmtTime(l.t)}</span><b>${l.f} → ${l.v}</b></li>`).join('')}</ul>`
+   :'<p class="hint">아직 기록이 없어요. 숫자가 바뀔 때마다 언제 몇 단이었는지 여기에 남아요.</p>'}
+  <div class="sbar"><button id="hNum">숫자 직접 입력</button><button class="pri" data-close>닫기</button></div>`);
+ $('#hNum').onclick=()=>numSheet(cid);
+}
+/* focus (big) mode */
+let focusId=null,wake=null;
+async function openFocus(id){focusId=id;$('#focus').classList.add('on');renderFocus();try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+function closeFocus(){focusId=null;$('#focus').classList.remove('on');try{wake&&wake.release()}catch{}wake=null}
+function renderFocus(){if(!focusId)return;const p=proj(),c=ctrOf(p,focusId);if(!c)return closeFocus();
+ $('#fName').textContent=c.name;$('#fNum').textContent=c.value;$('#fSub').textContent=`지금 ${c.value+1}단째`+(c.goal?` · 목표 ${c.goal}단`:'')+(c.rep?` · 무늬 ${c.value%c.rep+1}/${c.rep}단`:'');
+ $('#fRem').innerHTML=(c.rem||[]).map(r=>remInfo(r,c.value)).filter(Boolean).map(r=>`<div class="rem ${r.now?'now':''}">${esc(r.txt)}</div>`).join('')}
+$('#fTap').onclick=()=>{const p=proj(),c=ctrOf(p,focusId);if(c)bump(p,c,1)};
+$('#fDec').onclick=()=>{const p=proj(),c=ctrOf(p,focusId);if(c)bump(p,c,-1)};
+$('#fClose').onclick=closeFocus;
+$('#fUndo').onclick=()=>$('#undo').click();
+document.addEventListener('visibilitychange',async()=>{if(focusId&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
+$('#undo').onclick=()=>{const u=undoStack.pop();if(!u)return toast('되돌릴 기록이 없어요');
+ const p=st.projects.find(x=>x.id===u.pid),c=p&&ctrOf(p,u.cid);if(!c)return;st.cur=p.id;setVal(p,c,u.v,false);renderAll();toast(`${c.name} ${u.v}단으로 되돌렸어요`)};
+
+function editCtr(c,isNew){
+ const p=proj();let rem=JSON.parse(JSON.stringify(c.rem||[]));
+ const remHtml=()=>rem.map((r,i)=>`<div class="rl" data-i="${i}">
+   <label>알림 이름 <input data-k="label" value="${esc(r.label)}" placeholder="예: 줄이기"></label>
+   <div class="f2"><label>시작 단 <input type="number" inputmode="numeric" data-k="start" value="${r.start}"></label>
+   <label>몇 단마다 <input type="number" inputmode="numeric" data-k="every" value="${r.every}"></label>
+   <label>횟수 (0=계속) <input type="number" inputmode="numeric" data-k="times" value="${r.times}"></label></div>
+   <button class="ghost" data-rm="${i}" style="justify-self:start;color:var(--mute)">이 알림 지우기</button></div>`).join('');
+ openSheet(`<h2>카운터 설정</h2>
+  <div class="f2"><label>이름 <input id="cn" value="${esc(c.name)}" placeholder="예: 단수, 앞판, 모자"></label>
+  <label>현재 단 <input type="number" inputmode="numeric" id="cv2" value="${c.value}"></label>
+  <label>목표 단 (0=없음) <input type="number" inputmode="numeric" id="cg" value="${c.goal||0}"></label>
+  <label>무늬 반복 단수 (0=없음) <input type="number" inputmode="numeric" id="crep" value="${c.rep||0}"></label></div>
+  <h3>반복 알림</h3><p class="hint" style="margin:0 0 4px">예: 16단부터 8단마다 6회 줄이기</p>
+  <div id="rls">${remHtml()}</div>
+  <button id="addR">+ 알림 추가</button>
+  <div class="sbar"><button id="cDel" class="ghost" style="color:var(--mute)">카운터 삭제</button><button class="pri" id="cSave">저장</button></div>`,isNew);
+ const sync=()=>document.querySelectorAll('#rls .rl').forEach(el=>{const r=rem[el.dataset.i];el.querySelectorAll('[data-k]').forEach(inp=>{const k=inp.dataset.k;r[k]=k==='label'?inp.value:Math.max(0,parseInt(inp.value)||0)})});
+  $('#addR').onclick=()=>{sync();rem.push({id:uid(),label:'줄이기',start:c.value+1,every:8,times:0});$('#rls').innerHTML=remHtml()};
+ $('#rls').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;sync();rem.splice(+b.dataset.rm,1);$('#rls').innerHTML=remHtml()};
+ $('#cSave').onclick=()=>{sync();c.name=$('#cn').value.trim()||c.name;const nv=Math.max(0,parseInt($('#cv2').value)||0);
+  c.goal=Math.max(0,parseInt($('#cg').value)||0);c.rep=Math.max(0,parseInt($('#crep').value)||0);
+  c.rem=rem.filter(r=>r.every>0).map(r=>({...r,label:r.label.trim()||'알림',start:Math.max(1,r.start)}));
+  closeSheet();if(!setVal(p,c,nv))touch(p);renderAll()};
+ const d=$('#cDel');d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent='한 번 더 누르면 삭제';d.style.color='var(--yarn)';return}
+  p.counters=p.counters.filter(x=>x.id!==c.id);touch(p);closeSheet();renderAll()};
+}
+
+/* ---------- sheet ---------- */
+function openSheet(h,f){$('#sheet').innerHTML=h;$('#ov').classList.add('on');$('#sheet').scrollTop=0;if(f)setTimeout(()=>$('#sheet input')?.focus(),50)}
+function closeSheet(){$('#ov').classList.remove('on')}
+$('#ov').onclick=e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeFocus()}if(focusId&&(e.key===' '||e.key==='ArrowUp')){e.preventDefault();$('#fTap').click()}if(focusId&&e.key==='ArrowDown'){e.preventDefault();$('#fDec').click()}});
+
+/* ---------- calculators ---------- */
+const n=id=>parseFloat($(id).value);
+const rn=(x,d=1)=>Math.round(x*10**d)/10**d;
+function calcGauge(){
+ const ps=n('#gPs'),pr=n('#gPr'),ms=n('#gMs'),mr=n('#gMr'),ns=n('#gNs'),nr=n('#gNr');
+ if(!(ps>0&&pr>0&&ms>0&&mr>0)){$('#gRes').innerHTML='<span class="k">게이지를 모두 넣어 주세요</span>';return}
+ const s=ns>0?Math.round(ns*ms/ps):null,r=nr>0?Math.round(nr*mr/pr):null;
+ $('#gRes').innerHTML=`<div class="row" style="gap:24px">
+  ${s!==null?`<div><div class="k">내 코수</div><div class="num big">${s}코</div><div class="k">${rn(ns/ps*10)}cm 폭</div></div>`:''}
+  ${r!==null?`<div><div class="k">내 단수</div><div class="num big">${r}단</div><div class="k">${rn(nr/pr*10)}cm 길이</div></div>`:''}</div>
+  <div class="k" style="margin-top:6px">내 게이지로 1cm = ${rn(ms/10,2)}코, ${rn(mr/10,2)}단</div>`;
+}
+function calcCast(){
+ const w=n('#cW'),g=n('#cG'),m=Math.max(1,Math.round(n('#cM'))||1),pl=Math.max(0,Math.round(n('#cP'))||0),e=Math.max(0,Math.round(n('#cE'))||0);
+ if(!(w>0&&g>0)){$('#cRes').innerHTML='<span class="k">폭과 게이지를 넣어 주세요</span>';return}
+ const raw=w*g/10,base=raw-pl-e,lo=Math.max(0,Math.floor(base/m))*m+pl+e,hi=lo+m,best=Math.abs(lo-raw)<=Math.abs(hi-raw)?lo:hi;
+ const wd=x=>rn(x/g*10);
+ $('#cRes').innerHTML=`<div class="k">잡을 코</div><div class="num big">${best}코</div>
+  <div class="k">완성 폭 약 ${wd(best)}cm (계산상 ${rn(raw)}코)</div>
+  <div class="k" style="margin-top:6px">다른 선택: ${[lo,hi].filter(x=>x!==best&&x>0).map(x=>`${x}코 = ${wd(x)}cm`).join(', ')||'없음'}</div>
+  <div class="k">${m}의 배수 + ${pl}${e?` + 가장자리 ${e}`:''}</div>`;
+}
+function spread(total,parts){ // Bresenham even distribution
+ const a=[];let acc=0;for(let i=0;i<parts;i++){const t=Math.round(total*(i+1)/parts);a.push(t-acc);acc=t}return a}
+function calcEven(){
+ const N=Math.round(n('#eN')),K=Math.round(n('#eK')),inc=$('#eT').value==='inc',flat=$('#eF').value==='flat';
+ const out=$('#eRes');
+ if(!(N>0&&K>0)){out.innerHTML='<span class="k">코 수를 넣어 주세요</span>';return}
+ const plain=inc?N:N-2*K;
+ if(plain<0){out.innerHTML=`<span class="err">${N}코에서는 최대 ${Math.floor(N/2)}코까지 줄일 수 있어요</span>`;return}
+ const gaps=spread(plain,flat?K+1:K),act=inc?'1코 늘리기':'2코 모아뜨기';
+ // sequence of tokens
+ const seq=[];gaps.forEach((g,i)=>{seq.push(g);if(i<K)seq.push('A')});
+ // compress into [g, A] pairs
+ const pairs=[];for(let i=0;i<K;i++)pairs.push(gaps[i]);
+ const runs=[];pairs.forEach(g=>{const l=runs[runs.length-1];if(l&&l.g===g)l.c++;else runs.push({g,c:1})});
+ const pr=r=>`[${r.g?`${r.g}코 뜨고 `:''}${act}] ×${r.c}`;
+ let txt=runs.map(pr).join(', ');
+ if(flat&&gaps[K])txt+=`, 마지막 ${gaps[K]}코 뜨기`;
+ const fin=inc?N+K:N-K;
+ let dots='';if(N<=240){for(const t of seq){if(t==='A')dots+=inc?'<i class="a"></i>':'<i class="a"></i>';else dots+='<i></i>'.repeat(t)}}
+ out.innerHTML=`<div class="k">이렇게 뜨세요 (${flat?'평면':'원통'})</div><div class="seq">${txt}</div>
+  <div class="k" style="margin-top:6px">뜬 뒤 코 수: <b>${fin}코</b>${inc?'':' · 모아뜨기는 2코를 1코로'}</div>
+  ${dots?`<div class="strip" aria-label="코 배치 그림">${dots}</div><div class="k">● 그냥 뜨는 코 ■ ${inc?'늘리는 자리':'모아뜨기 (2코)'}</div>`:''}`;
+}
+['#gPs','#gPr','#gMs','#gMr','#gNs','#gNr'].forEach(i=>$(i).addEventListener('input',calcGauge));
+['#cW','#cG','#cM','#cP','#cE'].forEach(i=>$(i).addEventListener('input',calcCast));
+['#eN','#eK','#eT','#eF'].forEach(i=>$(i).addEventListener('input',calcEven));
+// remember calculator inputs
+const CK='knit-helper-calc';
+const calcIds=['gPs','gPr','gMs','gMr','gNs','gNr','cW','cG','cM','cP','cE','eN','eK','eT','eF'];
+try{const s=JSON.parse(localStorage.getItem(CK)||'{}');calcIds.forEach(i=>{if(s[i]!=null)$('#'+i).value=s[i]})}catch{}
+calcIds.forEach(i=>$('#'+i).addEventListener('change',()=>{try{localStorage.setItem(CK,JSON.stringify(Object.fromEntries(calcIds.map(k=>[k,$('#'+k).value]))))}catch{}}));
+
+/* ---------- photo counting ---------- */
+const stage=$('#stage'),cv=$('#cv'),ctx=cv.getContext('2d');
+let img=null,mask=null,mctx=null,strokes=[],tool='brush',mode='empty',pts=[],hist=[],G=10,hide=false,view={s:1,tx:0,ty:0},base=1,loupe=null,note='',abort=null;
+const DPR=()=>Math.min(3,devicePixelRatio||1);
+const BLUE='#2f6fed';
+function sizeCv(){cv.width=Math.max(1,Math.round(stage.clientWidth*DPR()));cv.height=Math.max(1,Math.round(stage.clientHeight*DPR()))}
+function resetView(){const W=stage.clientWidth,H=stage.clientHeight;base=Math.min(W/img.width,H/img.height);view={s:base,tx:(W-img.width*base)/2,ty:(H-img.height*base)/2};$('#fitBtn').hidden=true}
+const stageRO=new ResizeObserver(()=>{if(!img)return;sizeCv();resetView();draw()});stageRO.observe(stage);
+const toImg=(x,y)=>({x:(x-view.tx)/view.s,y:(y-view.ty)/view.s});
+function setMode(m){mode=m;$('#pPaint').hidden=m==='result';$('#pRes').hidden=m!=='result';
+ $('#toolSeg').hidden=m!=='paint';$('#busy').hidden=m!=='busy';$('#tools').hidden=!img||m==='busy';draw()}
+
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;$('#pErr').textContent='';
+ try{
+  const bm=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(async()=>{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();return im});
+  const k=Math.min(1,2000/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k);
+  img=document.createElement('canvas');img.width=w;img.height=h;img.getContext('2d').drawImage(bm,0,0,w,h);
+  mask=document.createElement('canvas');mask.width=w;mask.height=h;mctx=mask.getContext('2d');
+  strokes=[];pts=[];hist=[];note='';savedSig='';aiCount=null;$('#pEmpty').hidden=true;
+  $('#countBtn').disabled=false;$('#manualBtn').disabled=false;
+  $('#countBtn').textContent='세기';loadDet().catch(()=>{});
+  sizeCv();resetView();setMode('paint');
+ }catch{$('#pErr').textContent='사진을 열지 못했어요. JPG나 PNG로 다시 시도해 주세요.'}
+};
+
+/* mask painting */
+function seg(st,a,b){mctx.globalCompositeOperation=st.erase?'destination-out':'source-over';mctx.strokeStyle='#ff4a3d';mctx.fillStyle='#ff4a3d';
+ mctx.lineWidth=st.w;mctx.lineCap='round';mctx.lineJoin='round';mctx.beginPath();mctx.moveTo(a.x,a.y);mctx.lineTo(b.x+.01,b.y);mctx.stroke()}
+function replay(){mctx.globalCompositeOperation='source-over';mctx.clearRect(0,0,mask.width,mask.height);
+ for(const st of strokes)st.pts.forEach((p,i)=>seg(st,st.pts[i-1]||p,p))}
+$('#kType').onchange=e=>{if(e.target.value==='icord')$('#kWhat').value='rows';try{localStorage.setItem('knit-ktype',e.target.value)}catch{}};
+$('#kWhat').onchange=e=>{try{localStorage.setItem('knit-kwhat',e.target.value)}catch{}};
+try{const a=localStorage.getItem('knit-ktype'),b=localStorage.getItem('knit-kwhat');if(a&&[...$("#kType").options].some(o=>o.value===a))$('#kType').value=a;if(b)$('#kWhat').value=b}catch{}
+$('#toolSeg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tool=b.dataset.t;$('#toolSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#mUndo').onclick=()=>{if(strokes.pop()){replay();draw()}};
+$('#mClear').onclick=()=>{if(!strokes.length)return;strokes=[];replay();draw();toast('칠한 것을 지웠어요')};
+$('#fitBtn').onclick=()=>{resetView();draw()};
+
+/* drawing */
+function order(){
+ if(!pts.length)return[];
+ const mx=pts.reduce((a,p)=>a+p.x,0)/pts.length,my=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+ let sxx=0,syy=0,sxy=0;pts.forEach(p=>{const dx=p.x-mx,dy=p.y-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy});
+ let th=.5*Math.atan2(2*sxy,sxx-syy),c=Math.cos(th),s=Math.sin(th);
+ if(Math.abs(c)>=Math.abs(s)?c<0:s<0){c=-c;s=-s}
+ return pts.map(p=>({...p,k:(p.x-mx)*c+(p.y-my)*s})).sort((a,b)=>a.k-b.k);
+}
+function scene(s,tx,ty,showMask){const d=DPR();ctx.setTransform(d*s,0,0,d*s,d*tx,d*ty);ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0);
+ if(showMask){ctx.globalAlpha=.5;ctx.drawImage(mask,0,0);ctx.globalAlpha=1}}
+function dotR(){return Math.max(4.5,Math.min(11,5*Math.sqrt(view.s/base)))}
+function draw(){
+ const d=DPR();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);if(!img)return;
+ scene(view.s,view.tx,view.ty,mode!=='result');
+ ctx.setTransform(d,0,0,d,0,0);
+ if(mode==='result'&&!hide){
+  const o=order(),r=dotR();let pb=null;
+  for(let g=0;g*G<o.length;g++){
+   const grp=o.slice(g*G,g*G+G),blue=g%2===1;
+   grp.forEach(p=>{const x=p.x*view.s+view.tx,y=p.y*view.s+view.ty;ctx.beginPath();ctx.arc(x,y,r,0,7);
+    ctx.fillStyle=blue?BLUE:'#fff';ctx.fill();ctx.lineWidth=Math.max(1.5,r*.32);ctx.strokeStyle=blue?'#fff':'#1c1618';ctx.stroke()});
+   const L=grp[grp.length-1],lx=L.x*view.s+view.tx,ly=L.y*view.s+view.ty,t=String(grp.length),br=Math.max(12,r*1.9);
+   let by=ly-r-br-6;if(by<br+2)by=ly+r+br+6;if(pb&&Math.hypot(lx-pb.x,by-pb.y)<br*2+3)by=pb.y-(br*2+4);pb={x:lx,y:by};
+   ctx.beginPath();ctx.arc(lx,by,br,0,7);ctx.fillStyle=blue?BLUE:'#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=blue?'#fff':'#1c1618';ctx.stroke();
+   ctx.fillStyle=blue?'#fff':'#1c1618';ctx.font=`700 ${Math.round(br*1.05)}px "Noto Sans KR",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,lx,by+1);
+  }
+ }
+ if(loupe&&mode==='paint'){
+  const W=stage.clientWidth,R=Math.min(70,W*.18),cx=loupe.x<W/2&&loupe.y<R*2.6?W-R-14:R+14,cy=R+14,z=Math.min(view.s*2.2,base*12),p=toImg(loupe.x,loupe.y);
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();ctx.fillStyle='#121012';ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  scene(z,cx-p.x*z,cy-p.y*z,true);ctx.restore();ctx.setTransform(d,0,0,d,0,0);
+  ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(cx,cy,(+$('#bsz').value)/2*z/view.s,0,7);ctx.stroke();
+ }
+ $('#pCount').textContent=pts.length;$('#pNote').textContent=note;
+ $('#fitBtn').hidden=!(view.s>base*1.05);
+}
+
+/* pointers: paint / pinch / tap */
+const P=new Map();let pinch=null,stroke=null,tap=null;
+const loc=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
+function startPinch(){const [a,b]=[...P.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},s0:view.s,tx0:view.tx,ty0:view.ty}}
+cv.addEventListener('pointerdown',e=>{
+ if(!img||mode==='busy')return;cv.setPointerCapture(e.pointerId);const q=loc(e);P.set(e.pointerId,q);
+ if(P.size===2){if(stroke){strokes.pop();replay();stroke=null}loupe=null;tap=null;startPinch();draw();return}
+ if(P.size>2)return;
+ if(mode==='paint'){stroke={erase:tool==='erase',w:(+$('#bsz').value)/view.s,pts:[toImg(q.x,q.y)]};strokes.push(stroke);seg(stroke,stroke.pts[0],stroke.pts[0]);loupe=q}
+ else{const ip=toImg(q.x,q.y),hr=(dotR()+10)/view.s;let hit=-1,bd=1e9;if(!hide)pts.forEach((p,i)=>{const dd=Math.hypot(p.x-ip.x,p.y-ip.y);if(dd<hr&&dd<bd){bd=dd;hit=i}});
+  tap={x:q.x,y:q.y,tx:view.tx,ty:view.ty,moved:false,dot:hit,ox:hit>=0?pts[hit].x:0,oy:hit>=0?pts[hit].y:0}}
+ draw();
+});
+cv.addEventListener('pointermove',e=>{
+ if(!P.has(e.pointerId))return;const q=loc(e);P.set(e.pointerId,q);
+ if(P.size===2&&pinch){const [a,b]=[...P.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  const s=Math.max(base*.8,Math.min(base*12,pinch.s0*dd/pinch.d0)),ip={x:(pinch.m0.x-pinch.tx0)/pinch.s0,y:(pinch.m0.y-pinch.ty0)/pinch.s0};
+  view={s,tx:m.x-ip.x*s,ty:m.y-ip.y*s};draw();return}
+ if(stroke){const p=toImg(q.x,q.y);seg(stroke,stroke.pts[stroke.pts.length-1],p);stroke.pts.push(p);loupe=q;draw()}
+ else if(tap){const dx=q.x-tap.x,dy=q.y-tap.y;if(!tap.moved&&Math.hypot(dx,dy)>6){tap.moved=true;if(tap.dot>=0){hist.push(pts.slice());pts=pts.slice()}}
+  if(tap.moved){if(tap.dot>=0){pts[tap.dot]={x:tap.ox+dx/view.s,y:tap.oy+dy/view.s}}else{view.tx=tap.tx+dx;view.ty=tap.ty+dy}draw()}}
+});
+function up(e){
+ if(!P.has(e.pointerId))return;P.delete(e.pointerId);
+ if(P.size<2)pinch=null;
+ if(stroke&&!P.size){stroke=null;loupe=null;draw()}
+ if(tap&&!P.size){if(!tap.moved&&e.type==='pointerup'){if(endSel)endTap(tap.x,tap.y);else toggleDot(tap.x,tap.y)}tap=null}
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{if(!img)return;e.preventDefault();const q=loc(e),ip=toImg(q.x,q.y);
+ const s=Math.max(base*.8,Math.min(base*12,view.s*Math.exp(-e.deltaY*.0015)));view={s,tx:q.x-ip.x*s,ty:q.y-ip.y*s};draw()},{passive:false});
+function toggleDot(x,y){
+ const ip=toImg(x,y);if(ip.x<0||ip.y<0||ip.x>img.width||ip.y>img.height)return;
+ const hr=(dotR()+8)/view.s;let hit=-1,bd=1e9;pts.forEach((p,i)=>{const dd=Math.hypot(p.x-ip.x,p.y-ip.y);if(dd<hr&&dd<bd){bd=dd;hit=i}});
+ hist.push(pts.slice());if(hist.length>100)hist.shift();
+ if(hit>=0)pts.splice(hit,1);else pts.push(ip);
+ try{navigator.vibrate&&navigator.vibrate(8)}catch{}draw();
+}
+
+/* ends: tap first and last stitch, spread the dots evenly along the row's curve */
+let endSel=null;
+function setEndsHint(t){$('#endsHint').hidden=!t;$('#endsHint').textContent=t||''}
+$('#ends').onclick=()=>{if(pts.length<2)return toast('점이 2개 이상 있어야 해요');if(endSel){endSel=null;setEndsHint('');return}
+ endSel=[];setEndsHint('사진에서 첫 번째 코를 누르세요.')};
+function endTap(x,y){
+ endSel.push(toImg(x,y));
+ if(endSel.length<2){setEndsHint('이제 마지막 코를 누르세요.');return}
+ const [A,B]=endSel;endSel=null;setEndsHint('');
+ const o0=order(),n=o0.length,K=2;
+ const o=o0.map((p,i)=>{if(i===0||i===n-1)return p;let x=0,y=0,c=0;for(let j=Math.max(0,i-K);j<=Math.min(n-1,i+K);j++){x+=o0[j].x;y+=o0[j].y;c++}return{x:x/c,y:y/c}});
+ // curve shape from current dots, arc-length parameterised
+ const cum=[0];for(let i=1;i<n;i++)cum.push(cum[i-1]+Math.hypot(o[i].x-o[i-1].x,o[i].y-o[i-1].y));
+ const Ltot=cum[n-1]||1;
+ const at=u=>{const d=u*Ltot;let i=1;while(i<n-1&&cum[i]<d)i++;const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1);return{x:o[i-1].x+(o[i].x-o[i-1].x)*f,y:o[i-1].y+(o[i].y-o[i-1].y)*f}};
+ // similarity transform mapping curve ends onto tapped ends (swap if tapped in reverse)
+ let P=o[0],Q=o[n-1];if(Math.hypot(A.x-P.x,A.y-P.y)+Math.hypot(B.x-Q.x,B.y-Q.y)>Math.hypot(A.x-Q.x,A.y-Q.y)+Math.hypot(B.x-P.x,B.y-P.y)){[P,Q]=[Q,P]}
+ const sw=P!==o[0];const vx=Q.x-P.x,vy=Q.y-P.y,wx=B.x-A.x,wy=B.y-A.y,l2=vx*vx+vy*vy||1;
+ const a=(vx*wx+vy*wy)/l2,b=(vx*wy-vy*wx)/l2;
+ const T=p=>{const dx=p.x-P.x,dy=p.y-P.y;return{x:A.x+a*dx-b*dy,y:A.y+b*dx+a*dy}};
+ hist.push(pts.slice());
+ pts=Array.from({length:n},(_,i)=>{const u=n>1?i/(n-1):0;return T(at(sw?1-u:u))});
+ draw();toast(`${n}개 점을 양 끝 사이에 고르게 놓았어요`);
+}
+/* result controls */
+$('#grp').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;G=+b.dataset.g;$('#grp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
+$('#hideBtn').onclick=()=>{hide=!hide;$('#hideBtn').setAttribute('aria-pressed',hide);$('#hideBtn').textContent=hide?'점 보이기':'점 숨기기';draw()};
+$('#repaint').onclick=()=>{endSel=null;setEndsHint('');resetView();setMode('paint')};
+$('#pUndo').onclick=()=>{if(hist.length){pts=hist.pop();draw()}else toast('되돌릴 기록이 없어요')};
+$('#manualBtn').onclick=()=>{aiCount=null;hist.push(pts.slice());note='사진에서 코를 하나씩 눌러 점을 찍으세요.';resetView();setMode('result')};
+
+/* AI count */
+let sample=null,aiCount=null;
+(async()=>{try{if(typeof claude==='undefined')return;const s=await claude.use('sample');if(!s)return;
+ const lim=await s.limits().catch(()=>null);if(lim&&lim.images===false)return;sample=s}catch{}})();
+function withGrid(src){ // copy with a light labelled 0-1000 grid to help the model place points precisely
+ const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);
+ const fs=Math.max(10,Math.round(Math.min(c.width,c.height)/45));g.font=`600 ${fs}px sans-serif`;g.lineWidth=1;
+ for(let i=1;i<10;i++){const x=c.width*i/10,y=c.height*i/10;
+  g.strokeStyle='rgba(0,255,255,.35)';g.beginPath();g.moveTo(x,0);g.lineTo(x,c.height);g.moveTo(0,y);g.lineTo(c.width,y);g.stroke();
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x+2,2,fs*2,fs+2);g.fillRect(2,y+2,fs*2,fs+2);
+  g.fillStyle='#0ff';g.fillText(i*100,x+3,fs+1);g.fillText(i*100,3,y+fs+1)}
+ return c;
+}
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+function parsePts(t){const m=(t||'').match(/\{[\s\S]*\}/);const j=JSON.parse(m?m[0]:'{}');
+ return{note:typeof j.note==='string'?j.note.slice(0,200):'',pts:(j.points||[]).filter(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])).map(p=>({x:Math.min(1,Math.max(0,p[0]/1000)),y:Math.min(1,Math.max(0,p[1]/1000))}))}}
+const KT={
+ auto:'Unknown or MIXED. Figure out the stitch types yourself. A row often mixes types, e.g. an i-cord or garter border of a few stitches at the edges with stockinette, ribbing or a pattern in the middle. Whatever its type, every stitch in the line counts as exactly one: an i-cord edge stitch, a purl bump and a knit V each count once. Live loops on a needle are the easiest: one loop = one stitch.',
+ needle:'Live stitches sitting on a knitting needle. One stitch = one loop wrapped over the needle; the needle may be metal, wood or a cable.',
+ stock:'Stockinette (knit side). The fabric shows columns of V shapes. One stitch = one V (two little legs leaning toward each other).',
+ purl:'Reverse stockinette (purl side). The fabric shows horizontal wavy bumps. One stitch = one bump (a small horizontal loop) in the row; bumps of neighbouring rows are offset by half a stitch.',
+ garter:'Garter stitch. The fabric shows horizontal ridges of bumps; each ridge = 2 rows. One stitch = one bump along a ridge.',
+ rib:'Ribbing. Columns of knit Vs alternate with recessed columns of purl bumps (e.g. 1x1 or 2x2). Purl columns hide between knit columns: count BOTH the knit Vs and the purl bumps.',
+ icord:'I-cord: a narrow knitted tube, usually 3-4 stitches wide, showing a column of stacked V shapes along its length.',
+ castOn:'The cast-on edge at the bottom of the fabric. One stitch = one small loop/bump along the edge.'};
+function what(){const k=$('#kType').value,r=$('#kWhat').value==='rows';
+ if(k==='icord')return r?'Count the ROWS of the i-cord: the stacked Vs along ONE visible column of the cord, one point per V.':'Count the STITCHES around the i-cord: the side-by-side V columns visible across its width (usually 3-4; only the visible ones).';
+ if(k==='garter'&&r)return 'Count the RIDGES along one vertical line, one point per ridge (the app doubles it to rows).';
+ return r?'Count ROWS: go along ONE vertical column and mark each stitch stacked in that column, one point per row.':'Count STITCHES: go along ONE horizontal row and mark each stitch in that row.';}
+const RULES_=()=>`Knitting type: ${KT[$('#kType').value]}
+Task: ${what()}
+A stitch is one loop on the needle, or one V / bump of yarn in the row. Count each stitch exactly once, including both ends. Do not count stitches from other parallel lines.
+The image has a light cyan grid with labels 100..900 to help you read positions precisely.
+Return ONLY JSON, no prose: {"points":[[x,y],...],"note":"..."}
+- x,y are integers 0-1000 (x = fraction of image width, y = fraction of height), read against the grid.
+- Put each point ON THE YARN of the stitch: the middle of its loop or V. Never on the dark gap between stitches, the fabric edge, fuzz or background.
+- List points in order along the line. Neighbouring points should be about one stitch apart: merge duplicates, add skipped stitches.`;
+/* Snap rough AI points onto the real stitches.
+   src: canvas with the photo; pts: [{x,y}] rough points in src pixels (any order).
+   Returns {pts:[{x,y}], how:'profile'|'local'|'none'} */
+function snapStitches(src,pts){
+ if(pts.length<3)return{pts,how:'none'};
+ // order along main axis
+ const mx=pts.reduce((a,p)=>a+p.x,0)/pts.length,my=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+ let sxx=0,syy=0,sxy=0;pts.forEach(p=>{const dx=p.x-mx,dy=p.y-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy});
+ const th=.5*Math.atan2(2*sxy,sxx-syy),ca=Math.cos(th),sa=Math.sin(th);
+ const P0=pts.map(p=>({x:p.x,y:p.y,t:(p.x-mx)*ca+(p.y-my)*sa})).sort((a,b)=>a.t-b.t);
+ const nd=P0.slice(1).map((p,i)=>Math.hypot(p.x-P0[i].x,p.y-P0[i].y)).sort((a,b)=>a-b);
+ const pitch=Math.max(4,nd[Math.floor(nd.length/2)]);
+ // pixels of the region
+ const pad=pitch*2,X0=Math.max(0,Math.floor(Math.min(...P0.map(p=>p.x))-pad)),Y0=Math.max(0,Math.floor(Math.min(...P0.map(p=>p.y))-pad));
+ const X1=Math.min(src.width,Math.ceil(Math.max(...P0.map(p=>p.x))+pad)),Y1=Math.min(src.height,Math.ceil(Math.max(...P0.map(p=>p.y))+pad));
+ const RW=X1-X0,RH=Y1-Y0;if(RW<4||RH<4)return{pts,how:'none'};
+ const D=src.getContext('2d').getImageData(X0,Y0,RW,RH).data;
+ const px=(x,y)=>{x=Math.round(x-X0);y=Math.round(y-Y0);if(x<0||y<0||x>=RW||y>=RH)return null;const i=(y*RW+x)*4;return[D[i],D[i+1],D[i+2]]};
+ // path: smoothed polyline, extended at both ends
+ const S=P0.map((p,i)=>i&&i<P0.length-1?{x:(P0[i-1].x+2*p.x+P0[i+1].x)/4,y:(P0[i-1].y+2*p.y+P0[i+1].y)/4}:{x:p.x,y:p.y});
+ const ext=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y,l=Math.hypot(dx,dy)||1;return{x:a.x+dx/l*pitch*.7,y:a.y+dy/l*pitch*.7}};
+ const L=[ext(S[0],S[1]),...S,ext(S[S.length-1],S[S.length-2])];
+ const path=[];for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],l=Math.hypot(b.x-a.x,b.y-a.y)||1,tx=(b.x-a.x)/l,ty=(b.y-a.y)/l;
+  for(let s=0;s<l;s+=1)path.push({x:a.x+tx*s,y:a.y+ty*s,nx:-ty,ny:tx})}
+ if(path.length<pitch*2)return{pts,how:'none'};
+ // yarn colour = median colour of the more textured side of the row
+ const side=sg=>{const c=[];for(let k=0;k<path.length;k+=2)for(const f of[.6,.9,1.2,1.5]){const q=px(path[k].x+path[k].nx*sg*f*pitch,path[k].y+path[k].ny*sg*f*pitch);if(q)c.push(q)}return c};
+ const lum=q=>.3*q[0]+.59*q[1]+.11*q[2],vr=a=>{if(!a.length)return 0;const m=a.reduce((s,q)=>s+lum(q),0)/a.length;return a.reduce((s,q)=>s+(lum(q)-m)**2,0)/a.length};
+ const A=side(1),B=side(-1),va=vr(A),vb=vr(B);let F=va>=vb?A:B;
+ if(Math.max(va,vb)<1.5*Math.min(va,vb)+1){F=[];P0.forEach(p=>{for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const q=px(p.x+dx,p.y+dy);if(q)F.push(q)}})}
+ if(!F.length)return{pts,how:'none'};
+ const med=k=>{const v=F.map(q=>q[k]).sort((a,b)=>a-b);return v[v.length>>1]},YC=[med(0),med(1),med(2)];
+ const r=Math.max(1,Math.round(pitch/7));
+ const Y=(x,y)=>{let s=0,n=0;for(let dy=-r;dy<=r;dy+=Math.max(1,r>>1))for(let dx=-r;dx<=r;dx+=Math.max(1,r>>1)){const q=px(x+dx,y+dy);if(q){s-=Math.hypot(q[0]-YC[0],q[1]-YC[1],q[2]-YC[2]);n++}}return n?s/n:-999};
+ // local snap of one point to the yarn centre
+ const local=(p,R)=>{let best=p,bv=-1e9,st=Math.max(1,R/6);for(let dy=-R;dy<=R;dy+=st)for(let dx=-R;dx<=R;dx+=st){const v=Y(p.x+dx,p.y+dy)-Math.hypot(dx,dy)*.5;if(v>bv){bv=v;best={x:p.x+dx,y:p.y+dy}}}return best};
+ // profiles across offsets
+ const prof=d=>{const a=path.map(q=>Y(q.x+q.nx*d,q.y+q.ny*d));const sm=gauss(a,pitch/10),tr=box(sm,Math.round(pitch*1.5));return sm.map((v,i)=>v-tr[i])};
+ const gauss=(a,s)=>{const R=Math.ceil(s*2),w=[];for(let i=-R;i<=R;i++)w.push(Math.exp(-i*i/(2*s*s)));return a.map((_,i)=>{let t=0,W=0;for(let j=-R;j<=R;j++){const k=i+j;if(k>=0&&k<a.length){t+=a[k]*w[j+R];W+=w[j+R]}}return t/W})};
+ const box=(a,R)=>{const c=[0];a.forEach(v=>c.push(c[c.length-1]+v));return a.map((_,i)=>{const lo=Math.max(0,i-R),hi=Math.min(a.length,i+R+1);return(c[hi]-c[lo])/(hi-lo)})};
+ const ac=a=>{const v=a.reduce((s,x)=>s+x*x,0)||1;let best=0,lag=pitch;for(let l=Math.round(pitch*.7);l<=Math.round(pitch*1.4);l++){let s=0;for(let i=0;i+l<a.length;i++)s+=a[i]*a[i+l];s/=v*(a.length-l)/a.length;if(s>best){best=s;lag=l}}return{score:best,lag}};
+ let bestD=0,bestS=-1,bestP=null;
+ for(let d=-pitch*.8;d<=pitch*.8+1e-6;d+=pitch/10){const pr=prof(d),{score}=ac(pr),sc=score-Math.abs(d)/pitch*.08;if(sc>bestS){bestS=sc;bestD=d;bestP=pr}}
+ const dedupe=a=>a.filter((p,i)=>!a.slice(0,i).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<pitch*.45));
+ if(bestS<.18){return{pts:dedupe(P0.map(p=>local(p,pitch*.3))),how:'local'}}
+ // peaks
+ const s0=Math.round(pitch*.7*.5),s1=path.length-1-s0,cand=[];
+ for(let i=Math.max(1,s0);i<Math.min(path.length-1,s1+1);i++)if(bestP[i]>0&&bestP[i]>=bestP[i-1]&&bestP[i]>=bestP[i+1])cand.push(i);
+ cand.sort((a,b)=>bestP[b]-bestP[a]);const keep=[];
+ for(const i of cand)if(keep.every(k=>Math.abs(k-i)>pitch*.6))keep.push(i);
+ keep.sort((a,b)=>a-b);
+ let out=keep.map(i=>{const q=path[i];return local({x:q.x+q.nx*bestD,y:q.y+q.ny*bestD},pitch*.3)});
+ if(Math.abs(out.length-P0.length)>Math.max(3,P0.length*.35))return{pts:dedupe(P0.map(p=>local(p,pitch*.3))),how:'local'};
+ return{pts:dedupe(out),how:'profile',score:bestS};
+}
+function step(n,t,tot=4){$('#ringFg').style.strokeDashoffset=326.7*(1-n/tot);$('#ringTx').textContent=n+'/'+tot;$('#busyT').textContent=t}
+$('#cancel').onclick=()=>{abort&&abort.abort()};
+async function countAI(){
+ if(!sample||!img)return;$('#pErr').textContent='';setMode('busy');step(0,'사진 준비 중…');
+ abort=new AbortController();const sig=abort.signal;
+ try{
+  const md=mctx.getImageData(0,0,mask.width,mask.height).data,W=mask.width,H=mask.height;
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(md[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const masked=x1>=0;
+  if(!masked){x0=0;y0=0;x1=W;y1=H}
+  else{const m=Math.max(12,.04*Math.max(x1-x0,y1-y0));x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W,x1+m);y1=Math.min(H,y1+m)}
+  const bw=x1-x0,bh=y1-y0;
+  // full-resolution crop (darkened outside the painted area)
+  const c=document.createElement('canvas');c.width=Math.round(bw);c.height=Math.round(bh);const cc=c.getContext('2d');cc.drawImage(img,x0,y0,bw,bh,0,0,c.width,c.height);
+  if(masked){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tc=t.getContext('2d');tc.fillStyle='rgba(0,0,0,.72)';tc.fillRect(0,0,t.width,t.height);
+   tc.globalCompositeOperation='destination-out';tc.filter='blur(6px)';tc.drawImage(mask,x0,y0,bw,bh,0,0,t.width,t.height);tc.drawImage(mask,x0,y0,bw,bh,0,0,t.width,t.height);cc.drawImage(t,0,0)}
+  const scaled=(src,sx,sy,sw,sh,maxS,maxK)=>{const k=Math.min(maxK,maxS/Math.max(sw,sh));const o=document.createElement('canvas');o.width=Math.max(1,Math.round(sw*k));o.height=Math.max(1,Math.round(sh*k));o.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,o.width,o.height);return o};
+  // pass 1: whole selection → rough points
+  step(1,'사진 준비 중…');await new Promise(r=>setTimeout(r,50));step(2,'코 찾는 중…');
+  const p1img=withGrid(scaled(c,0,0,c.width,c.height,1568,2.5));
+  const r1=await sample(`You are an expert knitter counting stitches in a photo of knitting.
+${masked?'The user highlighted the area to count; everything outside it is darkened. Count ONLY stitches inside the bright area.':'Choose the clearest, most prominent line of stitches that fits the task below and count along it.'}
+${RULES_()}
+- "note": one short sentence in Korean saying what you counted and where you are unsure.`,{images:[await toBlob(p1img)],modelTier:'complex',signal:sig,cache:false});
+  const P1=parsePts(r1.text);let rough=P1.pts.map(p=>({x:p.x*c.width,y:p.y*c.height}));
+  if(!rough.length)throw{message:'코를 찾지 못했어요. 셀 곳을 조금 더 넓게 칠하거나, 더 가까이 밝게 찍어 보세요.'};
+  step(3,'점을 코 위치에 맞추는 중…');
+  let arr=rough.map(p=>({x:x0+p.x/c.width*bw,y:y0+p.y/c.height*bh}));
+  try{arr=snapStitches(img,arr).pts}catch(e){}
+  const pitch=c.width/bw*(()=>{const o=arr.slice().sort((p,q)=>p.x-q.x);const g=o.slice(1).map((p,i)=>Math.hypot(p.x-o[i].x,p.y-o[i].y)).sort((p,q)=>p-q);return g.length?g[g.length>>1]:20})();
+  step(4,'점 찍는 중…');
+  // merge accidental doubles (closer than 0.45 stitch)
+  const pz=pitch/c.width*bw*.45;arr=arr.filter((p,i)=>!arr.slice(0,i).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<pz));
+  if(masked){const tol=Math.max(8,.035*Math.max(bw,bh));
+   const inM=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<W&&y<H&&md[(y*W+x)*4+3]>20};
+   arr=arr.filter(p=>[[0,0],[tol,0],[-tol,0],[0,tol],[0,-tol],[tol*.7,tol*.7],[-tol*.7,-tol*.7],[tol*.7,-tol*.7],[-tol*.7,tol*.7]].some(([dx,dy])=>inM(p.x+dx,p.y+dy)))}
+  if(!arr.length)throw{message:'코를 찾지 못했어요. 셀 곳을 조금 더 넓게 칠하거나, 더 가까이 밝게 찍어 보세요.'};
+  await new Promise(r=>setTimeout(r,300));
+  hist.push(pts.slice());pts=arr;aiCount=arr.length;note=P1.note;if($('#kType').value==='garter'&&$('#kWhat').value==='rows')note=`가터 골 ${arr.length}개 = ${arr.length*2}단이에요. `+note;
+  resetView();setMode('result');
+ }catch(err){
+  setMode('paint');
+  $('#pErr').textContent=err?.name==='AbortError'||sig.aborted?'취소했어요.':err?.code==='not_granted'?'AI 사용이 허용되지 않았어요. "AI 없이 직접 점 찍기"로 셀 수 있어요.':err?.code==='rate_limited'?'요청이 많아요. 잠시 뒤 다시 시도해 주세요.':(err?.message&&!err.code?err.message:'코를 세지 못했어요. 다시 시도하거나 직접 점을 찍어 주세요.');
+ }
+ abort=null;
+}
+/* on-device stitch detector (YOLO, TensorFlow.js) */
+let det=null,detP=null;
+function loadDet(){if(det)return Promise.resolve(det);if(detP)return detP;
+ detP=(async()=>{
+  if(typeof ort==='undefined')await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='ort/ort.wasm.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+  ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;ort.env.wasm.numThreads=1;
+  const m=await ort.InferenceSession.create('model/stitch.onnx',{executionProviders:['wasm']});
+  det=m;return m})();
+ detP.catch(()=>{detP=null});return detP}
+async function runTile(m){ // -> [boxes flat cx,cy,w,h per anchor, scores]
+ const d=tileCx.getImageData(0,0,TS,TS).data,N=TS*TS,x=new Float32Array(3*N);
+ for(let i=0;i<N;i++){x[i]=d[i*4]/255;x[N+i]=d[i*4+1]/255;x[2*N+i]=d[i*4+2]/255}
+ const r=await m.run({images:new ort.Tensor('float32',x,[1,3,TS,TS])}),o=r[m.outputNames[0]].data,A=o.length/5;
+ const b=new Float32Array(A*4),s=new Float32Array(A);
+ for(let j=0;j<A;j++){b[j*4]=o[j];b[j*4+1]=o[A+j];b[j*4+2]=o[2*A+j];b[j*4+3]=o[3*A+j];s[j]=o[4*A+j]}
+ return[b,s]}
+const TS=640,tileCv=document.createElement('canvas');tileCv.width=tileCv.height=TS;const tileCx=tileCv.getContext('2d',{willReadFrequently:true});
+async function detectTiles(m,x0,y0,bw,bh,T,sig,onTile){ // returns boxes [cx,cy,w,h,score] in img px
+ T=Math.max(64,Math.round(T));const st=Math.max(32,Math.round(T*.75)),out=[];
+ const xs=[],ys=[];for(let x=x0;;x+=st){xs.push(Math.min(x,Math.max(x0,x0+bw-T)));if(x+T>=x0+bw)break}
+ for(let y=y0;;y+=st){ys.push(Math.min(y,Math.max(y0,y0+bh-T)));if(y+T>=y0+bh)break}
+ const tiles=[];ys.forEach(y=>xs.forEach(x=>tiles.push([x,y])));let i=0;
+ for(const [tx,ty] of tiles){if(sig?.aborted)throw{name:'AbortError'};
+  tileCx.fillStyle='#727272';tileCx.fillRect(0,0,TS,TS);tileCx.drawImage(img,tx,ty,T,T,0,0,TS,TS);
+  const [b,s]=await runTile(m);
+  const k=T/TS;for(let j=0;j<s.length;j++)if(s[j]>.25)out.push([tx+b[j*4]*k,ty+b[j*4+1]*k,b[j*4+2]*k,b[j*4+3]*k,s[j]]);
+  onTile&&onTile(++i,tiles.length);await new Promise(r=>setTimeout(r,0))}
+ out.sort((a,c)=>c[4]-a[4]);const keep=[];
+ const iou=(a,c)=>{const iw=Math.max(0,Math.min(a[0]+a[2]/2,c[0]+c[2]/2)-Math.max(a[0]-a[2]/2,c[0]-c[2]/2)),ih=Math.max(0,Math.min(a[1]+a[3]/2,c[1]+c[3]/2)-Math.max(a[1]-a[3]/2,c[1]-c[3]/2)),I=iw*ih;return I/(a[2]*a[3]+c[2]*c[3]-I)};
+ for(const o of out)if(!keep.some(q=>iou(q,o)>.4))keep.push(o);return keep}
+const medW=b=>{const w=b.map(x=>x[2]).sort((p,q)=>p-q);return w.length?w[w.length>>1]:0};
+$('#countBtn').onclick=async()=>{
+ if(!img)return;$('#pErr').textContent='';setMode('busy');step(0,'인식 모델 불러오는 중…');
+ abort=new AbortController();const sig=abort.signal;
+ let m;try{m=await loadDet()}catch(e){abort=null;if(sample)return countAI();setMode('paint');$('#pErr').textContent='인식 모델을 불러오지 못했어요. 인터넷 연결을 확인하거나 직접 점을 찍어 주세요.';return}
+ try{
+  const md=mctx.getImageData(0,0,mask.width,mask.height).data,W=mask.width,H=mask.height;
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(md[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const masked=x1>=0;
+  if(!masked){x0=0;y0=0;x1=W;y1=H}
+  else{const mg=Math.max(16,.06*Math.max(x1-x0,y1-y0));x0=Math.max(0,x0-mg);y0=Math.max(0,y0-mg);x1=Math.min(W,x1+mg);y1=Math.min(H,y1+mg)}
+  const bw=x1-x0,bh=y1-y0;
+  // pass 1: find the stitch size; pass 2: tiles about 8 stitches wide (what the model was trained on)
+  step(1,'코 크기 재는 중…');
+  const tryT=async T=>detectTiles(m,x0,y0,bw,bh,Math.min(T,Math.max(bw,bh)),sig);
+  let T1=Math.min(Math.max(W,H)*.2,Math.max(bw,bh)),b1=await tryT(T1);
+  if(b1.length<6){const alt=[T1*.5,T1*1.8];for(const t of alt){const bb=await tryT(t);if(bb.length>b1.length){b1=bb;T1=t}}}
+  let boxes=b1;const mw=medW(b1);
+  if(mw>0){const T2=Math.max(96,Math.min(1600,8*mw));if(Math.abs(T2-T1)/T1>.15){step(2,'코 찾는 중…');boxes=await detectTiles(m,x0,y0,bw,bh,Math.min(T2,Math.max(bw,bh)),sig,(i,n)=>step(2,`코 찾는 중… ${i}/${n}`))}}
+  step(3,'점을 정리하는 중…');
+  let arr=boxes.map(b=>({x:b[0],y:b[1]}));
+  if(masked){const tol=Math.max(3,.2*medW(boxes));
+   const inM=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<W&&y<H&&md[(y*W+x)*4+3]>20};
+   arr=arr.filter(p=>[[0,0],[tol,0],[-tol,0],[0,tol],[0,-tol]].some(([dx,dy])=>inM(p.x+dx,p.y+dy)))}
+  const pz=medW(boxes)*.45;arr=arr.filter((p,i)=>!arr.slice(0,i).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<pz));
+  if(!arr.length)throw{message:'코를 찾지 못했어요. 셀 곳을 조금 더 넓게 칠하거나, 더 가까이 밝게 찍어 보세요.'};
+  step(4,'점 찍는 중…');await new Promise(r=>setTimeout(r,200));
+  hist.push(pts.slice());pts=arr;aiCount=arr.length;
+  note='기기 안의 인식 모델로 셌어요. 가장자리와 끝부분은 놓치기 쉬우니 확대해서 확인하고, 빠진 곳은 눌러서 점을 더해 주세요.';
+  if($('#kType').value==='garter'&&$('#kWhat').value==='rows')note=`가터 골 ${arr.length}개 = ${arr.length*2}단이에요. `+note;
+  resetView();setMode('result');
+ }catch(err){
+  setMode('paint');
+  $('#pErr').textContent=err?.name==='AbortError'||sig.aborted?'취소했어요.':(err?.message&&!err.code?err.message:'코를 세지 못했어요. 다시 시도하거나 직접 점을 찍어 주세요.');
+ }
+ abort=null;
+};
+/* training data: photo + corrected dots, saved to the owner's account */
+let trainCol=null,trainAssets=null,trainN=0,savedSig='';
+(async()=>{try{if(typeof claude==='undefined')return;const [d,a]=await Promise.all([claude.use('db'),claude.use('assets')]);if(!d||!a)return;
+ trainCol=d.collection('train');trainAssets=a;$('#trainBox').hidden=false;
+ const snap=await trainCol.get();trainN=snap.docs.length;trainInfoTxt()}catch{}})();
+function trainInfoTxt(){$('#trainInfo').textContent=`지금까지 ${trainN}장 저장됨. 점을 모두 바로잡은 뒤 저장하세요. 20장쯤 모이면 그걸로 인식 모델을 다시 학습해요.`}
+$('#trainSave').onclick=async()=>{
+ if(!trainCol||!img)return;if(pts.length<2)return toast('점이 2개 이상 있어야 해요');
+ const sig=pts.length+':'+pts.map(p=>Math.round(p.x)+','+Math.round(p.y)).join(';');if(sig===savedSig)return toast('이미 저장한 결과예요');
+ const b=$('#trainSave');b.disabled=true;b.textContent='저장 중…';
+ try{
+  const blob=await new Promise(r=>img.toBlob(r,'image/jpeg',.92));
+  const up=await trainAssets.upload(blob);
+  const flat=[];order().forEach(p=>{flat.push(Math.round(p.x*10)/10,Math.round(p.y*10)/10)});
+  await trainCol.doc(uid()).set({asset:up.id,w:img.width,h:img.height,n:pts.length,pts:flat,kType:$('#kType').value,kWhat:$('#kWhat').value,ai:aiCount,at:Date.now()});
+  savedSig=sig;trainN++;trainInfoTxt();toast(`학습용으로 저장했어요 (${trainN}장)`);
+ }catch(e){toast('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')}
+ b.disabled=false;b.textContent='학습용으로 저장';
+};
+function renderToCtr(){const p=proj();$('#toCtr').innerHTML=p.counters.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+$('#send').onclick=()=>{const p=proj(),c=p.counters.find(x=>x.id===$('#toCtr').value);if(!c)return toast('카운터를 먼저 만들어 주세요');
+ setVal(p,c,pts.length,true);toast(`${c.name}에 ${pts.length} 넣었어요`)};
+
+/* ---------- routing ---------- */
+function route(){const v=['counter','photo','calc'].includes(location.hash.slice(1))?location.hash.slice(1):'counter';
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('.tab').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='photo'&&img){sizeCv();resetView();draw()}}
+addEventListener('hashchange',route);
+function renderAll(){renderProj();renderInfo();renderCtrs();renderToCtr();renderFocus()}
+renderAll();route();calcGauge();calcCast();calcEven();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
