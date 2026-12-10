@@ -599,7 +599,7 @@ function bump(p,c,d){
 }
 function numSheet(cid){
  const p=proj(),c=ctrOf(p,cid);if(!c)return;
- openSheet(`<h2>${esc(c.name)} 숫자 바꾸기</h2><p class="hint" style="margin-bottom:10px">지금까지 뜬 단수를 넣어 주세요. 바꾼 내용은 기록에 남아요.</p>
+ openSheet(`<h2>${esc(c.name)} 숫자 바꾸기</h2>
   <input class="numin" id="nIn" type="number" inputmode="numeric" min="0" value="${c.value}" aria-label="단수">
   <div class="step" style="margin-top:10px"><button data-s="-10">−10</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="10">+10</button></div>
   <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="nSave">저장</button></div>`);
