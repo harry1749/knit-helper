@@ -455,7 +455,7 @@ function renderResume(){
  const when=p.lastAt?`마지막으로 뜬 날 <b>${fmtDay(p.lastAt)}</b>${lc?`<br><b>${esc(lc.name)} ${lc.value}단</b>까지 떴어요`:''}`
   :'아직 뜨기 전이에요. 카운터를 누르기 시작하면 여기에 어디까지 떴는지 남아요.';
  $('#resume').innerHTML=`<div class="when">${when}</div>
-  <div class="timerow"><span class="t">작업 시간 <b id="tNum"></b></span><button id="tBtn"></button></div>`;
+`;
  renderTimer();
 }
 $('#resume').onclick=e=>{
@@ -465,7 +465,6 @@ $('#resume').onclick=e=>{
 const fmtT=ms=>{const m=Math.floor(ms/60000),h=Math.floor(m/60);return h?`${h}시간 ${m%60}분`:`${m}분 ${Math.floor(ms/1000)%60}초`};
 function renderTimer(){const n=$('#tNum'),b=$('#tBtn');if(!n)return;const p=proj(),run=!!p.tStart,ms=(p.tMs||0)+(run?Date.now()-p.tStart:0);
  n.textContent=fmtT(ms);b.textContent=run?'일시정지':'시간 재기';b.classList.toggle('pri',run)}
-setInterval(()=>{if(proj().tStart)renderTimer()},1000);
 
 /* ---------- project info card ---------- */
 function renderInfo(){
