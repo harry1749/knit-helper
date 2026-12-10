@@ -117,7 +117,13 @@ button.chip{min-height:40px}
 .pitem[aria-current=true]{border-color:var(--ink);border-width:1.5px}
 .pitem b{font-size:16px}.pitem span{font-size:13px;color:var(--mute)}
 .yarns{display:grid;gap:10px}
-.yb{border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.yb{position:relative;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.rl{position:relative}
+.xb{position:absolute;top:-2px;right:-2px;width:34px;min-height:34px;padding:0;color:var(--mute);display:grid;place-items:center}.xb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.h3r{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}.h3r h3{margin:0}
+.plus{width:40px;min-height:40px;padding:0;font-size:22px;font-weight:400;border-radius:12px}
+.ctrl .minus:only-child{width:100%}
+label.phb{cursor:pointer;display:grid;place-items:center;color:var(--mute);font-size:28px}
 .numin{font-size:56px;font-weight:800;text-align:center;min-height:90px;font-variant-numeric:tabular-nums}
 .step{display:flex;gap:8px}.step button{flex:1;min-height:52px;font-size:18px}
 /* modal */
@@ -305,7 +311,6 @@ button.chip{min-height:40px}
     <div class="grid">
       <div class="card">
         <h2>게이지 변환</h2>
-        <p class="d">도안 게이지와 내 게이지가 다를 때 코·단 수를 바꿔 줘요. (10cm 기준)</p>
         <div class="f2">
           <label>도안 코 <input type="number" inputmode="decimal" id="gPs" value="22"></label>
           <label>도안 단 <input type="number" inputmode="decimal" id="gPr" value="30"></label>
@@ -318,7 +323,6 @@ button.chip{min-height:40px}
       </div>
       <div class="card">
         <h2>코잡기</h2>
-        <p class="d">원하는 폭과 내 게이지로 잡을 코 수를 구해요. 무늬 배수와 가장자리 코도 맞춰요.</p>
         <div class="f2">
           <label>완성 폭 (cm) <input type="number" inputmode="decimal" id="cW" value="50"></label>
           <label>내 게이지 (코/10cm) <input type="number" inputmode="decimal" id="cG" value="20"></label>
@@ -330,7 +334,6 @@ button.chip{min-height:40px}
       </div>
       <div class="card">
         <h2>균등하게 늘리기·줄이기</h2>
-        <p class="d">한 단에서 여러 코를 고르게 늘리거나 줄이는 순서를 알려 줘요.</p>
         <div class="f2">
           <label>지금 코 수 <input type="number" inputmode="numeric" id="eN" value="100"></label>
           <label>늘리거나 줄일 코 <input type="number" inputmode="numeric" id="eK" value="8"></label>
@@ -347,7 +350,7 @@ button.chip{min-height:40px}
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="크게 보기">
   <div class="fh"><h2 id="fName"></h2><button id="fClose">닫기</button></div>
-  <button class="fz" id="fTap" aria-label="1단 더하기"><span class="num" id="fNum">0</span><span class="sub" id="fSub"></span><span class="tip">화면 아무 곳이나 눌러서 +1</span></button>
+  <button class="fz" id="fTap" aria-label="1단 더하기"><span class="num" id="fNum">0</span><span class="sub" id="fSub"></span></button>
   <div><div id="fRem" style="display:grid;gap:8px;margin-bottom:10px"></div><div class="fb"><button id="fDec">− 1단 빼기</button><button id="fUndo">되돌리기</button></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -432,20 +435,20 @@ function newProject(){return{id:uid(),name:'새 프로젝트',updatedAt:0,memo:'
 function projSheet(){
  const list=st.projects.slice().sort((a,b)=>(b.lastAt||b.updatedAt||0)-(a.lastAt||a.updatedAt||0));
  openSheet(`<h2>프로젝트</h2><div class="plist">${list.map(p=>{const lc=ctrOf(p,p.lastC)||p.counters[0],i=infoOf(p);
-  const bits=[p.lastAt?fmtDay(p.lastAt):'아직 시작 전',lc&&p.lastAt?`${esc(lc.name)} ${lc.value}단`:'',i.needle?esc(i.needle)+(/^\d+(\.\d+)?$/.test(i.needle)?'mm':''):''].filter(Boolean);
+  const bits=[p.lastAt?fmtDay(p.lastAt):'',lc&&p.lastAt?`${esc(lc.name)} ${lc.value}단`:'',i.needle?esc(i.needle)+(/^\d+(\.\d+)?$/.test(i.needle)?'mm':''):''].filter(Boolean);
   return`<button class="pitem" data-p="${esc(p.id)}" aria-current="${p.id===st.cur}"><b>${esc(p.name)}</b><span>${bits.join(' · ')}</span></button>`}).join('')}</div>
-  <div class="row"><button class="pri" id="pNew">+ 새 프로젝트</button><button id="pDel" style="margin-left:auto">지금 프로젝트 삭제</button></div><p class="hint" id="pMsg"></p>`);
+  <div class="row"><button class="pri" id="pNew">+ 새 프로젝트</button><button class="ic" id="pDel" style="margin-left:auto" aria-label="지금 프로젝트 삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`);
  $('#sheet .plist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;st.cur=b.dataset.p;saveLocal();closeSheet();renderAll();scrollTo(0,0)};
  $('#pNew').onclick=()=>{const n=newProject();st.projects.push(n);st.cur=n.id;touch(n);closeSheet();renderAll();openInfo(true)};
  const del=$('#pDel');del.onclick=()=>{const p=proj();
   if(del.dataset.sure){st.projects=st.projects.filter(x=>x.id!==p.id);deleted.add(p.id);dirty.delete(p.id);
    if(!st.projects.length){const s=newProject();st.projects=[s]}
    st.cur=st.projects[0].id;saveLocal();clearTimeout(flushT);flushT=setTimeout(flush,300);closeSheet();renderAll();toast('삭제했어요')}
-  else{del.dataset.sure=1;del.textContent='정말 삭제';$('#pMsg').textContent=`한 번 더 누르면 '${p.name}'와 카운터, 기록이 모두 지워져요.`}};
+  else{del.dataset.sure=1;del.className='';del.style.color='var(--yarn)';del.textContent=`'${p.name}' 삭제`}};
 }
 $('#ptitle').onclick=projSheet;
 $('#lockBtn').onclick=()=>{const p=proj();p.locked=!p.locked;touch(p);renderProj();renderCtrs();
- toast(p.locked?'잠갔어요. 눌러도 숫자가 바뀌지 않아요':'잠금을 풀었어요')};
+ toast(p.locked?'잠금':'잠금 해제')};
 
 /* ---------- resume (이어뜨기) ---------- */
 function renderResume(){
@@ -486,27 +489,27 @@ $('#info').onclick=e=>{if(e.target.closest('a'))return;if(e.target.closest('[dat
 function openInfo(isNew){
  const p=proj(),i=JSON.parse(JSON.stringify(infoOf(p)));if(!i.yarns.length)i.yarns.push({name:'',brand:'',color:'',lot:''});let photo=i.photo||'';
  const yHtml=()=>i.yarns.map((y,k)=>`<div class="yb" data-y="${k}"><div class="f2">
-   <label>실 이름<input data-k="name" value="${esc(y.name)}" placeholder="예: 메리노 울 DK"></label>
-   <label>브랜드<input data-k="brand" value="${esc(y.brand)}" placeholder="예: 바늘이야기"></label>
-   <label>색 번호·색 이름<input data-k="color" value="${esc(y.color)}" placeholder="예: 803 베이지"></label>
-   <label>로트(염색) 번호<input data-k="lot" value="${esc(y.lot)}" placeholder="실 라벨에 있어요"></label></div>
-   ${i.yarns.length>1?`<button class="ghost" data-yrm="${k}" style="justify-self:start;color:var(--mute)">이 실 빼기</button>`:''}</div>`).join('');
+   <label>실 이름<input data-k="name" value="${esc(y.name)}" ></label>
+   <label>브랜드<input data-k="brand" value="${esc(y.brand)}" ></label>
+   <label>색<input data-k="color" value="${esc(y.color)}" ></label>
+   <label>로트<input data-k="lot" value="${esc(y.lot)}"></label></div>
+   ${i.yarns.length>1?`<button class="ghost xb" data-yrm="${k}" aria-label="실 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div>`).join('');
  const syncY=()=>document.querySelectorAll('#iY .yb').forEach(el=>{const y=i.yarns[el.dataset.y];el.querySelectorAll('[data-k]').forEach(n=>y[n.dataset.k]=n.value.trim())});
  openSheet(`<h2>${isNew?'새 프로젝트':'프로젝트 정보'}</h2>
-  <label>프로젝트 이름<input id="iName" value="${esc(isNew?'':p.name)}" placeholder="예: 래글런 스웨터"></label>
-  <h3>실</h3><div class="yarns" id="iY">${yHtml()}</div><button id="iYAdd" style="margin-top:8px">+ 실 추가 (배색 등)</button>
+  <label>프로젝트 이름<input id="iName" value="${esc(isNew?'':p.name)}"></label>
+  <div class="h3r"><h3>실</h3><button class="plus" id="iYAdd" aria-label="실 추가">+</button></div><div class="yarns" id="iY">${yHtml()}</div>
   <h3>바늘·게이지</h3><div class="f2">
-   <label>바늘 호수<input id="iNeedle" value="${esc(i.needle)}" placeholder="예: 4.5 또는 4mm 줄바늘 80cm"></label>
+   <label>바늘 호수<input id="iNeedle" value="${esc(i.needle)}"></label>
    <label>시작한 날<input type="date" id="iStart" value="${esc(i.start)}"></label>
-   <label>게이지 코 (10cm)<input id="iGs" type="number" inputmode="decimal" value="${esc(i.gs)}" placeholder="예: 22"></label>
-   <label>게이지 단 (10cm)<input id="iGr" type="number" inputmode="decimal" value="${esc(i.gr)}" placeholder="예: 30"></label></div>
+   <label>게이지 코 (10cm)<input id="iGs" type="number" inputmode="decimal" value="${esc(i.gs)}"></label>
+   <label>게이지 단 (10cm)<input id="iGr" type="number" inputmode="decimal" value="${esc(i.gr)}"></label></div>
   <h3>도안</h3><div class="f2">
-   <label>도안 이름<input id="iPat" value="${esc(i.pattern)}" placeholder="예: 스트라이프 카디건 L"></label>
+   <label>도안 이름<input id="iPat" value="${esc(i.pattern)}"></label>
    <label>도안 링크<input id="iLink" type="url" inputmode="url" value="${esc(i.link)}" placeholder="https://"></label></div>
-  <h3>사진</h3><div class="row"><div class="phb" id="iPh"></div><label class="btnl" for="iFile">사진 고르기</label><input type="file" id="iFile" accept="image/*" hidden><button class="ghost" id="iPhRm">빼기</button></div>
-  <h3>메모</h3><textarea id="iMemo" aria-label="메모" placeholder="사이즈, 바꾼 부분, 다음에 할 일">${esc(p.memo||'')}</textarea>
+  <h3>사진</h3><div class="row"><label class="phb" id="iPh" for="iFile" aria-label="사진 고르기">+</label><input type="file" id="iFile" accept="image/*" hidden><button class="ic" id="iPhRm" aria-label="사진 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <h3>메모</h3><textarea id="iMemo" aria-label="메모">${esc(p.memo||'')}</textarea>
   <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="iSave">저장</button></div>`,isNew);
- const showPh=()=>{$('#iPh').style.backgroundImage=photo?`url('${photo}')`:'';$('#iPhRm').hidden=!photo};showPh();
+ const showPh=()=>{$('#iPh').style.backgroundImage=photo?`url('${photo}')`:'';$('#iPh').textContent=photo?'':'+';$('#iPhRm').hidden=!photo};showPh();
  $('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const bm=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(async()=>{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();return im});
    const k=Math.min(1,360/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
@@ -518,7 +521,7 @@ function openInfo(isNew){
   p.name=$('#iName').value.trim()||(isNew?'새 프로젝트':p.name);
   p.info={...i,yarns:i.yarns.filter(y=>y.name||y.brand||y.color||y.lot),needle:$('#iNeedle').value.trim(),start:$('#iStart').value,gs:$('#iGs').value.trim(),gr:$('#iGr').value.trim(),
    pattern:$('#iPat').value.trim(),link:$('#iLink').value.trim(),photo};
-  p.memo=$('#iMemo').value;touch(p);closeSheet();renderAll();toast('저장했어요')};
+  p.memo=$('#iMemo').value;touch(p);closeSheet();renderAll()};
 }
 
 /* ---------- counters ---------- */
@@ -534,13 +537,13 @@ function remInfo(r,v){
  if(r.times&&nx>last)return{now:false,done:true,txt:`${r.label}: ${r.times}회 모두 끝났어요`};
  return{now:false,txt:`다음 ${r.label}: ${nx}단 (${nx-next}단 후)${r.times?` · ${k+2}/${r.times}회`:''}`};
 }
-function repHtml(c){if(!c.rep)return'<div class="repc"><span>무늬 반복</span><span>설정에서 추가</span></div>';
- const inR=c.value%c.rep,no=Math.floor(c.value/c.rep)+1;return`<div class="repc"><span>무늬 <b>${inR+1}</b> / ${c.rep}단</span><span>${no}번째 반복</span></div>`}
+function repHtml(c){if(!c.rep)return'';
+ const inR=c.value%c.rep,no=Math.floor(c.value/c.rep)+1;return`<div class="repc"><span>무늬 <b>${inR+1}</b> / ${c.rep}</span><span>${no}회</span></div>`}
 function curCtr(p){let c=ctrOf(p,p.curC)||ctrOf(p,p.lastC)||p.counters[0];return c}
 function renderMeta(){
  const p=proj(),i=infoOf(p),y=i.yarns.find(y=>y.name||y.brand);
  const bits=[y?[y.brand,y.name].filter(Boolean).join(' ')+(i.yarns.length>1?` 외 ${i.yarns.length-1}`:''):'',i.needle?i.needle+(/^\d+(\.\d+)?$/.test(i.needle.trim())?'mm':''):''].filter(Boolean);
- $('#meta').innerHTML=IC.yarn+(bits.length?`<span><b>${esc(bits.join(' · '))}</b></span><i>정보 ›</i>`:'<span>실 이름, 바늘 호수 적어 두기</span><i>›</i>');
+ $('#meta').innerHTML=IC.yarn+(bits.length?`<span><b>${esc(bits.join(' · '))}</b></span><i>›</i>`:'<span>실 · 바늘</span><i>+</i>');
  $('#meta').setAttribute('aria-label','프로젝트 정보: '+(bits.join(', ')||'비어 있음'));
 }
 $('#meta').onclick=()=>openInfo();
@@ -549,14 +552,14 @@ function renderCtrs(){
  $('#cbar').innerHTML=p.counters.map(x=>{const now=(x.rem||[]).some(r=>remInfo(r,x.value)?.now);
   return`<button class="cpill" role="tab" data-pick="${esc(x.id)}" aria-selected="${x===c}">${now?'<span class="dn" aria-label="알림"></span>':''}${esc(x.name)} <b>${x.value}</b></button>`}).join('')
   +`<button class="cpill cadd" id="addCtr" aria-label="카운터 추가">+ 추가</button>`;
- if(!c){$('#ctrs').innerHTML='<div class="empty">카운터가 없어요. 위의 + 추가를 눌러 만들어 주세요.</div>';renderResume();renderMeta();return}
+ if(!c){$('#ctrs').innerHTML='';renderResume();renderMeta();return}
  const rs=(c.rem||[]).map(r=>remInfo(r,c.value)).filter(Boolean).sort((a,b)=>b.now-a.now);
  const pct=c.goal?Math.min(100,c.value/c.goal*100):0;
  $('#ctrs').innerHTML=`<div class="card ctr mainc${p.locked?' locked':''}" data-c="${esc(c.id)}">
-   <div class="hd"><h3>${esc(c.name)}</h3><button class="ic" data-act="hist" aria-label="${esc(c.name)} 기록" title="기록">${IC.hist}</button><button class="ic" data-act="focus" aria-label="${esc(c.name)} 전체 화면" title="전체 화면">${IC.big}</button><button class="ic" data-act="edit" aria-label="${esc(c.name)} 설정" title="설정">${IC.set}</button></div>
+   <div class="hd"><h3>${esc(c.name)}</h3><button class="ic" data-act="focus" aria-label="${esc(c.name)} 전체 화면" title="전체 화면">${IC.big}</button><button class="ic" data-act="edit" aria-label="${esc(c.name)} 설정" title="설정">${IC.set}</button></div>
    ${rs.filter(r=>r.now).map(r=>`<div class="rem now">${esc(r.txt)}</div>`).join('')}
    <button class="tapz" data-act="inc" aria-label="${esc(c.name)} 1단 더하기, 지금 ${c.value}">${p.locked?`<span class="lockb">${IC.lock}</span>`:''}
-    <span class="num">${c.value}</span><span class="sub">지금 ${c.value+1}단째${c.goal?` · 목표 ${c.goal}단`:''}</span><span class="tip">${p.locked?'잠겨 있어요':'눌러서 +1 · 길게 눌러 숫자 입력'}</span></button>
+    <span class="num">${c.value}</span>${c.goal?`<span class="sub">/ ${c.goal}</span>`:''}</button>
    ${c.goal?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}
    <div class="ctrl"><button class="minus" data-act="dec" aria-label="1 빼기">−</button>${repHtml(c)}</div>
    ${rs.filter(r=>!r.now).map(r=>`<div class="rem">${esc(r.txt)}</div>`).join('')}
@@ -591,7 +594,7 @@ function setVal(p,c,v,undo=true){
  p.lastAt=Date.now();p.lastC=c.id;p.curC=c.id;touch(p);renderCtrs();renderFocus();return true;
 }
 function bump(p,c,d){
- if(p.locked){try{navigator.vibrate&&navigator.vibrate([10,60,10])}catch{}return toast('잠겨 있어요. 위의 자물쇠를 눌러 풀어 주세요')}
+ if(p.locked){try{navigator.vibrate&&navigator.vibrate([10,60,10])}catch{}return toast('잠겨 있어요')}
  if(!setVal(p,c,c.value+d))return;
  try{navigator.vibrate&&navigator.vibrate(d>0?15:[8,40,8])}catch{}
  const now=(c.rem||[]).map(r=>remInfo(r,c.value)).find(r=>r&&r.now);if(now&&d>0)toast(now.txt);
@@ -599,13 +602,13 @@ function bump(p,c,d){
 }
 function numSheet(cid){
  const p=proj(),c=ctrOf(p,cid);if(!c)return;
- openSheet(`<h2>${esc(c.name)} 숫자 바꾸기</h2>
+ openSheet(`<h2>${esc(c.name)}</h2>
   <input class="numin" id="nIn" type="number" inputmode="numeric" min="0" value="${c.value}" aria-label="단수">
   <div class="step" style="margin-top:10px"><button data-s="-10">−10</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="10">+10</button></div>
   <div class="sbar"><button class="ghost" data-close>취소</button><button class="pri" id="nSave">저장</button></div>`);
  const n=$('#nIn');setTimeout(()=>{n.focus();n.select()},60);
  $('#sheet .step').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;n.value=Math.max(0,(parseInt(n.value)||0)+ +b.dataset.s)};
- const save=()=>{const v=Math.max(0,parseInt(n.value)||0);closeSheet();if(setVal(p,c,v))toast(`${c.name} ${v}단으로 바꿨어요`)};
+ const save=()=>{const v=Math.max(0,parseInt(n.value)||0);closeSheet();setVal(p,c,v)};
  $('#nSave').onclick=save;n.onkeydown=e=>{if(e.key==='Enter')save()};
 }
 function histSheet(cid){
@@ -621,7 +624,7 @@ let focusId=null,wake=null;
 async function openFocus(id){focusId=id;$('#focus').classList.add('on');renderFocus();try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 function closeFocus(){focusId=null;$('#focus').classList.remove('on');try{wake&&wake.release()}catch{}wake=null}
 function renderFocus(){if(!focusId)return;const p=proj(),c=ctrOf(p,focusId);if(!c)return closeFocus();
- $('#fName').textContent=c.name;$('#fNum').textContent=c.value;$('#fSub').textContent=`지금 ${c.value+1}단째`+(c.goal?` · 목표 ${c.goal}단`:'')+(c.rep?` · 무늬 ${c.value%c.rep+1}/${c.rep}단`:'');
+ $('#fName').textContent=c.name;$('#fNum').textContent=c.value;$('#fSub').textContent=[c.goal?`/ ${c.goal}`:'',c.rep?`무늬 ${c.value%c.rep+1}/${c.rep}`:''].filter(Boolean).join(' · ');
  $('#fRem').innerHTML=(c.rem||[]).map(r=>remInfo(r,c.value)).filter(Boolean).map(r=>`<div class="rem ${r.now?'now':''}">${esc(r.txt)}</div>`).join('')}
 $('#fTap').onclick=()=>{const p=proj(),c=ctrOf(p,focusId);if(c)bump(p,c,1)};
 $('#fDec').onclick=()=>{const p=proj(),c=ctrOf(p,focusId);if(c)bump(p,c,-1)};
@@ -629,25 +632,24 @@ $('#fClose').onclick=closeFocus;
 $('#fUndo').onclick=()=>$('#undo').click();
 document.addEventListener('visibilitychange',async()=>{if(focusId&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
 $('#undo').onclick=()=>{const u=undoStack.pop();if(!u)return toast('되돌릴 기록이 없어요');
- const p=st.projects.find(x=>x.id===u.pid),c=p&&ctrOf(p,u.cid);if(!c)return;st.cur=p.id;setVal(p,c,u.v,false);renderAll();toast(`${c.name} ${u.v}단으로 되돌렸어요`)};
+ const p=st.projects.find(x=>x.id===u.pid),c=p&&ctrOf(p,u.cid);if(!c)return;st.cur=p.id;setVal(p,c,u.v,false);renderAll();toast(`${c.name} ${u.v}`)};
 
 function editCtr(c,isNew){
  const p=proj();let rem=JSON.parse(JSON.stringify(c.rem||[]));
  const remHtml=()=>rem.map((r,i)=>`<div class="rl" data-i="${i}">
-   <label>알림 이름 <input data-k="label" value="${esc(r.label)}" placeholder="예: 줄이기"></label>
+   <label>이름 <input data-k="label" value="${esc(r.label)}"></label>
    <div class="f2"><label>시작 단 <input type="number" inputmode="numeric" data-k="start" value="${r.start}"></label>
    <label>몇 단마다 <input type="number" inputmode="numeric" data-k="every" value="${r.every}"></label>
-   <label>횟수 (0=계속) <input type="number" inputmode="numeric" data-k="times" value="${r.times}"></label></div>
-   <button class="ghost" data-rm="${i}" style="justify-self:start;color:var(--mute)">이 알림 지우기</button></div>`).join('');
+   <label>횟수 <input type="number" inputmode="numeric" data-k="times" value="${r.times||''}" placeholder="∞"></label></div>
+   <button class="ghost xb" data-rm="${i}" aria-label="알림 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
  openSheet(`<h2>카운터 설정</h2>
-  <div class="f2"><label>이름 <input id="cn" value="${esc(c.name)}" placeholder="예: 단수, 앞판, 모자"></label>
+  <div class="f2"><label>이름 <input id="cn" value="${esc(c.name)}"></label>
   <label>현재 단 <input type="number" inputmode="numeric" id="cv2" value="${c.value}"></label>
-  <label>목표 단 (0=없음) <input type="number" inputmode="numeric" id="cg" value="${c.goal||0}"></label>
-  <label>무늬 반복 단수 (0=없음) <input type="number" inputmode="numeric" id="crep" value="${c.rep||0}"></label></div>
-  <h3>반복 알림</h3><p class="hint" style="margin:0 0 4px">예: 16단부터 8단마다 6회 줄이기</p>
+  <label>목표 단 <input type="number" inputmode="numeric" id="cg" value="${c.goal||''}" placeholder="–"></label>
+  <label>무늬 반복 단수 <input type="number" inputmode="numeric" id="crep" value="${c.rep||''}" placeholder="–"></label></div>
+  <div class="h3r"><h3>반복 알림</h3><button class="plus" id="addR" aria-label="알림 추가">+</button></div>
   <div id="rls">${remHtml()}</div>
-  <button id="addR">+ 알림 추가</button>
-  <div class="sbar"><button id="cDel" class="ghost" style="color:var(--mute)">카운터 삭제</button><button class="pri" id="cSave">저장</button></div>`,isNew);
+  <div class="sbar"><button id="cDel" class="ic" aria-label="카운터 삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button class="pri" id="cSave">저장</button></div>`,isNew);
  const sync=()=>document.querySelectorAll('#rls .rl').forEach(el=>{const r=rem[el.dataset.i];el.querySelectorAll('[data-k]').forEach(inp=>{const k=inp.dataset.k;r[k]=k==='label'?inp.value:Math.max(0,parseInt(inp.value)||0)})});
   $('#addR').onclick=()=>{sync();rem.push({id:uid(),label:'줄이기',start:c.value+1,every:8,times:0});$('#rls').innerHTML=remHtml()};
  $('#rls').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;sync();rem.splice(+b.dataset.rm,1);$('#rls').innerHTML=remHtml()};
@@ -655,7 +657,7 @@ function editCtr(c,isNew){
   c.goal=Math.max(0,parseInt($('#cg').value)||0);c.rep=Math.max(0,parseInt($('#crep').value)||0);
   c.rem=rem.filter(r=>r.every>0).map(r=>({...r,label:r.label.trim()||'알림',start:Math.max(1,r.start)}));
   closeSheet();if(!setVal(p,c,nv))touch(p);renderAll()};
- const d=$('#cDel');d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent='한 번 더 누르면 삭제';d.style.color='var(--yarn)';return}
+ const d=$('#cDel');d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.className='';d.textContent='삭제';d.style.color='var(--yarn)';return}
   p.counters=p.counters.filter(x=>x.id!==c.id);touch(p);closeSheet();renderAll()};
 }
 
